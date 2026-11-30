@@ -1,10 +1,6 @@
 Panels:
   - Class: roscon_rviz_plugins/PlannerPanel
     Name: Motion planning
-  - Class: rviz_common/Displays
-    Name: Displays
-  - Class: rviz_common/Selection
-    Name: Selection
 Visualization Manager:
   Class: ""
   Global Options:
@@ -44,7 +40,7 @@ Visualization Manager:
       Name: Surface waypoints
       Enabled: true
       Topic:
-        Value: /planner/cartesian_waypoints
+        Value: /planner/surface_waypoints
         Durability Policy: Transient Local
         Reliability Policy: Reliable
     - Class: rviz_default_plugins/MarkerArray

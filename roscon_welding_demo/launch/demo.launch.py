@@ -26,9 +26,9 @@ def create_nodes(context):
              parameters=[{'robot_description': ParameterValue(urdf.read_text(), value_type=str)}]),
         Node(package='roscon_welding_demo', executable='validate_cell', output='screen',
              parameters=[{'play': True}], condition=IfCondition(str(mode == 'showcase'))),
-        Node(package='roscon_planner', executable='planner_node', output='screen',
+        Node(package='roscon_planner', executable='planning_node', output='screen',
              condition=IfCondition(str(mode == 'planner')),
-             parameters=[str(planner / 'config/planner.yaml'), {
+             parameters=[str(planner / 'config/point_to_point.yaml'), {
                  'urdf_file': str(urdf),
                  'environment_file': str(cell / 'config/environment.yaml'),
                  'initial_joints': presets['home'],

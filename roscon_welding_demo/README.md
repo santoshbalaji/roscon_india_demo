@@ -42,7 +42,7 @@ The showcase instead uses dense taught waypoints and validates their interpolati
 
 - `config/environment.yaml`: table and three plates, in the left robot base frame.
 - `config/weld_path.yaml`: timed joints, TCP positions and arc state for the cycle.
-- `config/targets.yaml`: Cartesian planning presets expressed as joint configurations.
+- `config/targets.yaml`: Surface planning presets expressed as joint configurations.
 - `roscon_description/urdf/irb1300_welding.urdf.xacro`: shared robot and torch.
 
 The RViz base corresponds to Gazebo world `(-1, -0.45, 0)`; add `(1, 0.45, 0)`

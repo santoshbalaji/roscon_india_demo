@@ -8,7 +8,7 @@ Each package has one role:
 | `roscon_msgs` | `msg/` and `srv/` | Messages shared by the nodes and RViz panels |
 | `roscon_collision` | `include/roscon_collision/scene_checker.hpp` | Check robot configurations against the robot and environment |
 | `roscon_kinematics` | `include/roscon_kinematics/solver.hpp` | Forward kinematics, Jacobian and constrained IPOPT IK |
-| `roscon_planner` | `src/planner.cpp` | Generate IK goals, plan with OMPL, refine and validate the path |
+| `roscon_planner` | `src/point_to_point/planner.cpp` | Generate IK goals, plan with OMPL, refine and validate the path |
 | `roscon_rviz_plugins` | `src/*_panel.cpp` | Display status and send requests from RViz |
 | `roscon_welding_demo` | `config/` and `launch/demo.launch.py` | Welding fixture, taught seam playback and a repeatable collision/TCP check |
 

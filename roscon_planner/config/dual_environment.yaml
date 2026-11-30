@@ -1,0 +1,15 @@
+# World-frame scene. The demo transforms obstacles into the selected arm's base.
+ignore_adjacent_links: true
+disabled_self_collisions:
+  - [link_2, link_4]
+  - [link_4, link_6]
+objects:
+  - name: shared_workbench
+    type: box
+    size: [0.6, 0.8, 0.4]
+    position: [1.8, 0.0, 0.2]
+  - name: rear_pillar
+    type: cylinder
+    radius: 0.1
+    length: 1.2
+    position: [-0.6, 0.0, 0.6]

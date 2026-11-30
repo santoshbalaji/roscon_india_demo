@@ -2,7 +2,7 @@
 #include <fstream>
 #include <iostream>
 #include <rclcpp/rclcpp.hpp>
-#include <roscon_planner/planner.hpp>
+#include <roscon_planner/point_to_point_planner.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <std_msgs/msg/bool.hpp>
 #include <yaml-cpp/yaml.h>
@@ -26,9 +26,9 @@ int main(int argc, char **argv) {
     if (!input) throw std::runtime_error("Cannot read welding robot URDF");
     const std::string xml((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
     roscon_kinematics::Settings ik;
-    roscon_planner::PlanSettings settings;
+    roscon_planner::PointToPointSettings settings;
     settings.joint_step = 0.01;
-    roscon_planner::Planner planner(xml, package + "/config/environment.yaml", "base_link", "tcp", ik, settings);
+    roscon_planner::PointToPointPlanner planner(xml, package + "/config/environment.yaml", "base_link", "tcp", ik, settings);
     std::vector<Waypoint> points;
     roscon_planner::Path path;
     for (const auto &entry : YAML::LoadFile(package + "/config/weld_path.yaml")["waypoints"]) {

@@ -69,6 +69,26 @@ Edit [solver.yaml](config/solver.yaml) for tolerances and the solution limit, or
 separate compatible MDN checkpoint. Bundled checkpoints allow inference without
 installing Python training dependencies.
 
+## Recorded track demos
+
+- [IPOPT on the linear track](docs/videos/ipopt_ik_demo.mp4)
+- [MDN + DLS on the linear track](docs/videos/mdn_dls_ik_demo.mp4)
+
+Each video is 24 seconds, with accelerated playback labeled in the footer.
+Displayed solver timings remain the original measured times. Each runs the same three pose targets with **FCL**, **spheres**, then **SDF**
+on the 7-DOF robot. The overlay shows measured search times, accepted solutions,
+self/environment collision rejection counts, and collision-check errors. Accepted
+configurations are previewed in RViz. Collision backends run on CPU; MDN inference
+runs on CUDA. These are configuration previews, not planned trajectories.
+
+[Recorded timings and collision results](docs/videos/ik_recorded_timings.json)
+include all 18 searches and the track model checksum. To reproduce from a sourced
+workspace with a running X display, run
+`bash scripts/recording/record_demo.sh` from this package directory. This replaces
+both MP4 files; set `IK_RECORD_MODE=--pilot` for a timing-only rehearsal or
+`IK_RECORD_DISPLAY` to choose an unused nested display number (default: 94). Logs and pilot timings
+remain in the temporary directory printed by the recorder.
+
 ## MDN training
 
 ![MDN data generation, training and reload pipeline](docs/images/mdn-training.png)

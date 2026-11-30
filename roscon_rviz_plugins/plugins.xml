@@ -11,7 +11,7 @@
   <class name="roscon_rviz_plugins/KinematicsPanel"
          type="roscon_rviz_plugins::KinematicsPanel"
          base_class_type="rviz_common::Panel">
-    <description>Joint and Cartesian controls, IK status, reset, and live solver readouts.</description>
+    <description>Joint and Surface controls, IK status, reset, and live solver readouts.</description>
   </class>
 </library>
 <library path="planner_panel">

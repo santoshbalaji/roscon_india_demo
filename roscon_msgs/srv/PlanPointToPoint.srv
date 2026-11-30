@@ -1,0 +1,10 @@
+geometry_msgs/PoseStamped target
+# Required in both-arms mode, in robot_2_base_link. Unused for one arm.
+geometry_msgs/PoseStamped second_target
+# Empty strings select rrt_connect and stomp.
+string ompl_planner
+string optimizer
+---
+bool success
+string message
+trajectory_msgs/JointTrajectory trajectory

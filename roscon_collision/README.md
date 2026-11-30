@@ -54,6 +54,19 @@ Add `rviz:=false` for a headless run. **Orange** means a clear robot link,
 **magenta** self-collision, **red** environment collision, and **yellow** both.
 One sphere contact colors the whole link. SDF distance-slice colors are separate.
 
+### Short demo video
+
+[Watch the 9-second collision demo](docs/videos/collision_demo.mp4): FCL, GPU
+spheres, then GPU SDF. Each method shows a clear pose, motion toward the workbench,
+and a verified collision. The complete RViz interface is recorded at 1280×800,
+30 fps, matching the documentation previews.
+
+### Presentation image
+
+[Three-method comparison image](docs/images/collision-methods.png) — an AI-generated
+conceptual illustration based on the RViz previews, suitable for presentation slides.
+The original previews below are actual RViz screenshots.
+
 ### Mode previews
 
 The same collision-free pose in all three modes:

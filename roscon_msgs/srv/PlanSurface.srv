@@ -1,0 +1,14 @@
+# Explicit starting configuration; include every chain joint exactly once.
+sensor_msgs/JointState start
+# Ordered poses in the configured base frame; quaternions are normalized.
+geometry_msgs/PoseArray waypoints
+# Both-arms mode: equal-length paired waypoints in robot_2_base_link.
+geometry_msgs/PoseArray second_waypoints
+# Empty uses the node default; otherwise ipopt or mdn (MDN + DLS).
+string ik_method
+---
+bool success
+string message
+# Zero-based input waypoint on failure; -1 if not associated with a waypoint, including success.
+int32 failed_waypoint
+trajectory_msgs/JointTrajectory trajectory
