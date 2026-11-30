@@ -43,7 +43,7 @@ install(TARGETS ik_solver ik_node ARCHIVE DESTINATION lib LIBRARY DESTINATION li
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME}
   PATTERN "__pycache__" EXCLUDE)
-install(FILES README.md DESTINATION share/${PROJECT_NAME})
+install(FILES README.md LICENSE DESTINATION share/${PROJECT_NAME})
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   find_package(roscon_description REQUIRED)
