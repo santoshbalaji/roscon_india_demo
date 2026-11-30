@@ -15,6 +15,6 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/irb1300_welding.urdf
   DEPENDS urdf/irb1300_welding.urdf.xacro urdf/irb1300_macro.xacro)
 add_custom_target(welding_urdf ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/irb1300_welding.urdf)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/irb1300_welding.urdf DESTINATION share/${PROJECT_NAME}/urdf)
-install(DIRECTORY urdf meshes DESTINATION share/${PROJECT_NAME})
-install(FILES LICENSE LICENSE-IRB1300-BSD NOTICE.md DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY urdf meshes launch rviz docs DESTINATION share/${PROJECT_NAME})
+install(FILES README.md LICENSE NOTICE.md DESTINATION share/${PROJECT_NAME})
 ament_package()

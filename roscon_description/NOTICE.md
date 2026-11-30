@@ -1,12 +1,25 @@
 # ABB IRB1300 model attribution
 
-IRB1300 Xacro and visual/collision STL files are adapted from:
-https://github.com/cmu-mfi/abb_omnicore_ros2/tree/adbade1df188cd20af20a63e310e10c7745c6464/robot_specific_config/abb_irb1300_support
+This package and its adapted robot descriptions use Apache-2.0; see [LICENSE](LICENSE).
 
-The support package declares Apache-2.0 (LICENSE). The repository also includes
-BSD-3-Clause, copyright 2025 Carnegie Mellon University, Manufacturing Futures
-Institute; retained here as LICENSE-IRB1300-BSD. Upstream support-package authors
-include Geoffrey Chiou, Levi Armstrong, Yadunund, and the ROS-Industrial community.
+## Pinned upstream source
+
+The IRB1300 Xacro and visual/collision STL files come from the original
+IRB1300-support revision, dated 2025-11-12:
+
+[cmu-mfi/abb_omnicore_ros2, commit 6181513a9e4743587c2c55b607f4e556c5322992](https://github.com/cmu-mfi/abb_omnicore_ros2/tree/6181513a9e4743587c2c55b607f4e556c5322992/robot_specific_config/abb_irb1300_support).
+
+At this revision, the support package declares `Apache2` in `package.xml`, and
+the repository's only license file is the Apache-2.0 `LICENSE`, copied here.
+No file-specific license exceptions were found in the support package.
+All 14 local STL files were verified byte-for-byte using Git blob hashes against
+this revision. Later repository additions are not part of this model source.
+
+Upstream support-package authors include Geoffrey Chiou, Levi Armstrong,
+Yadunund, and the ROS-Industrial community. The IRB1300 support was contributed
+through Carnegie Mellon University, Manufacturing Futures Institute's repository.
+
+## Local adaptations
 
 Changes: localized mesh paths and material, recentered the CAD base mounting axis,
 raised the base visual bottom to z=0, adjusted the joint_1 origin consistently,
@@ -20,4 +33,5 @@ Reusable entry points:
 - `urdf/irb1300.urdf.xacro`: bare six-axis robot.
 - `urdf/irb1300_macro.xacro`: reusable macro with optional caller-supplied prefix.
 - `urdf/irb1300_welding.urdf.xacro`: fixed-base robot, 180 mm torch, TCP and Gazebo
-  position controllers. Arguments: `arm` (topic namespace), `home` (six radians).
+  position controllers. Arguments: `arm` (topic namespace), `home` (six radians),
+  `gazebo` (mount/controllers, default true), `simple_collision` (boxes, default true).

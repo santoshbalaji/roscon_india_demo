@@ -1,4 +1,5 @@
 <?xml version="1.0"?>
+<!-- SPDX-License-Identifier: Apache-2.0; upstream attribution: ../NOTICE.md -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
   <!-- Adapted from cmu-mfi/abb_omnicore_ros2; see NOTICE.md. -->
 
