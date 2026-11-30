@@ -1,4 +1,4 @@
-"""Start the ABB collision demo, or load a different expanded URDF and scene."""
+"""Start the roscon_collision demo with the default robot or a custom URDF and scene."""
 from pathlib import Path
 import xml.etree.ElementTree as ElementTree
 

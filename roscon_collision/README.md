@@ -1,4 +1,4 @@
-# IRB1300 collision demo
+# roscon_collision
 
 Move the ABB IRB1300 in RViz and inspect self-collisions and robot–environment
 collisions. This is a visualization/checking demo, not a hardware controller.
