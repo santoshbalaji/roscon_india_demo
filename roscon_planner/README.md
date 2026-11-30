@@ -1,7 +1,7 @@
 # ROSCon motion planner
 
 `roscon_planner` provides a standalone ROS 2 Jazzy demo for the existing ABB
-IRB 2600 URDF. It offers **OMPL RRTConnect, RRTstar, or PRM**, followed by optional **STOMP or
+IRB1300 URDF. It offers **OMPL RRTConnect, RRTstar, or PRM**, followed by optional **STOMP or
 CHOMP-style covariant refinement**,
 with runtime-selectable FCL, sphere, or SDF collision checks. The existing IPOPT
 solver provides collision-free joint-space goals for a full Cartesian target.
@@ -227,4 +227,4 @@ and [STOMP](https://github.com/ros-industrial/stomp).
 A scene package can set the optional `demo_joints` parameter (one finite, bounded
 value per robot joint) to change the pose loaded by **Load demo target**. This
 only calculates a target pose; it does not move the robot or bypass planning.
-See `roscon_gearbox_demo` for an assembly fixture environment.
+See `roscon_welding_demo` for a welding fixture environment.

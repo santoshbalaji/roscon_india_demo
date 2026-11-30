@@ -50,11 +50,11 @@ if(BUILD_TESTING)
   ament_add_gtest(test_abb test/test_abb.cpp)
   target_link_libraries(test_abb ik_solver)
   target_compile_definitions(test_abb PRIVATE
-    ABB_TEST_URDF="${roscon_description_DIR}/../urdf/irb2600.urdf")
+    ABB_TEST_URDF="${roscon_description_DIR}/../urdf/irb1300.urdf")
   ament_add_gtest(test_collision_filter test/test_collision_filter.cpp)
   target_link_libraries(test_collision_filter ik_solver roscon_collision::scene_checker)
   target_compile_definitions(test_collision_filter PRIVATE
-    ABB_TEST_URDF="${roscon_description_DIR}/../urdf/irb2600.urdf"
+    ABB_TEST_URDF="${roscon_description_DIR}/../urdf/irb1300.urdf"
     ABB_SCENE="${CMAKE_CURRENT_SOURCE_DIR}/config/environment.yaml"
     EMPTY_SCENE="${CMAKE_CURRENT_SOURCE_DIR}/test/empty_scene.yaml"
     BLOCKED_SCENE="${CMAKE_CURRENT_SOURCE_DIR}/test/blocked_scene.yaml")
@@ -63,7 +63,7 @@ if(BUILD_TESTING)
     TIMEOUT 120
     ENV IK_EXECUTABLE=$<TARGET_FILE:ik_node>
         IK_PARAMETERS=${CMAKE_CURRENT_SOURCE_DIR}/config/solver.yaml
-        IK_URDF=${roscon_description_DIR}/../urdf/irb2600.urdf
+        IK_URDF=${roscon_description_DIR}/../urdf/irb1300.urdf
         IK_ENVIRONMENT=${CMAKE_CURRENT_SOURCE_DIR}/config/environment.yaml
         ROS_DOMAIN_ID=96)
   ament_add_gtest(test_solver test/test_solver.cpp)

@@ -38,13 +38,13 @@ if(BUILD_TESTING)
   target_link_libraries(test_planner planner_core)
   set_tests_properties(test_planner PROPERTIES TIMEOUT 240)
   target_compile_definitions(test_planner PRIVATE
-    ABB_URDF="${roscon_description_DIR}/../urdf/irb2600.urdf"
+    ABB_URDF="${roscon_description_DIR}/../urdf/irb1300.urdf"
     SWEEP_URDF="${CMAKE_CURRENT_SOURCE_DIR}/test/one_joint.urdf"
     SWEEP_ENVIRONMENT="${CMAKE_CURRENT_SOURCE_DIR}/test/sweep_obstacle.yaml"
     TEST_ENVIRONMENT="${CMAKE_CURRENT_SOURCE_DIR}/config/environment.yaml")
   ament_add_pytest_test(planner_integration test/test_integration.py TIMEOUT 180
     ENV PLANNER_EXECUTABLE=$<TARGET_FILE:planner_node>
-        PLANNER_URDF=${roscon_description_DIR}/../urdf/irb2600.urdf
+        PLANNER_URDF=${roscon_description_DIR}/../urdf/irb1300.urdf
         PLANNER_ENVIRONMENT=${CMAKE_CURRENT_SOURCE_DIR}/config/environment.yaml
         ROS_DOMAIN_ID=102)
 endif()

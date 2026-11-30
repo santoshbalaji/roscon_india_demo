@@ -2,6 +2,10 @@
 # Rotations are roll, pitch, yaw, in radians. All objects are static.
 # The supplied wrist meshes overlap at the zero pose across link_5.
 # Remove this explicit demo exclusion if you want to inspect that mesh overlap.
+# Ignore only directly connected parent-child links. Set false to check them too.
+ignore_adjacent_links: true
+# Additional explicit exclusions, independent of the setting above.
+# link_2/link_4 are not direct neighbors and remain checked.
 disabled_self_collisions:
   - [link_4, link_6]
 objects:

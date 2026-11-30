@@ -1,4 +1,4 @@
-"""Launch the ROSCon ABB IRB 2600 description, constrained C++ IK, and RViz."""
+"""Launch the ROSCon ABB IRB1300 description, constrained C++ IK, and RViz."""
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
@@ -33,7 +33,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('urdf_file',
-                              default_value=str(description / 'urdf/irb2600.urdf'),
+                              default_value=str(description / 'urdf/irb1300.urdf'),
                               description='Expanded URDF; defaults to the existing ABB model'),
         DeclareLaunchArgument('environment_file', default_value=str(share / 'config/environment.yaml')),
         DeclareLaunchArgument('parameters', default_value=str(share / 'config/solver.yaml')),

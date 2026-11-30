@@ -5,8 +5,7 @@
 #include <yaml-cpp/yaml.h>
 
 namespace roscon_collision {
-// Adjacent links share a mechanical joint and are excluded from self checks.
-// Additional exclusions must be explicitly listed in the environment file.
+// Load geometry and movable joints; the environment defines collision exclusions.
 void SceneChecker::loadRobot() {
   for (const auto &joint_entry : robot_.joints_) {
     const urdf::Joint &joint = *joint_entry.second;
@@ -22,7 +21,6 @@ void SceneChecker::loadRobot() {
       }
       joint_positions_[joint.name] = 0.0;
     }
-    ignored_pairs_.insert(orderedPair(joint.parent_link_name, joint.child_link_name));
   }
   for (const auto &link_entry : robot_.links_) {
     const urdf::Link &link = *link_entry.second;
@@ -66,6 +64,13 @@ static urdf::Vector3 readVector(const YAML::Node &value, const std::string &fiel
 
 void SceneChecker::loadEnvironment(const std::string &path) {
   const YAML::Node configuration = YAML::LoadFile(path);
+  // Default preserves existing behavior. Only direct parent-child pairs are exempt.
+  if (configuration["ignore_adjacent_links"].as<bool>(true)) {
+    for (const auto &entry : robot_.joints_) {
+      const auto &joint = *entry.second;
+      ignored_pairs_.insert(orderedPair(joint.parent_link_name, joint.child_link_name));
+    }
+  }
   const YAML::Node exclusions = configuration["disabled_self_collisions"];
   if (exclusions && !exclusions.IsSequence()) {
     throw std::runtime_error("disabled_self_collisions must be a list");

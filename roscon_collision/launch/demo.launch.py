@@ -24,6 +24,8 @@ def create_nodes(context):
     collision_share = get_package_share_directory('roscon_collision')
     use_rviz = LaunchConfiguration('rviz').perform(context).lower() == 'true'
     use_panel_controls = LaunchConfiguration('gui').perform(context).lower() == 'true'
+    sphere_radius = LaunchConfiguration('sphere_radius').perform(context)
+    sphere_override = {'sphere_radius': float(sphere_radius)} if sphere_radius else {}
     nodes = [
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[description_parameter]),
@@ -32,7 +34,7 @@ def create_nodes(context):
                  'environment_file': LaunchConfiguration('environment_file'),
                  'update_rate': 20.0,
                  'collision_backend': LaunchConfiguration('collision_backend'),
-                 'sphere_radius': ParameterValue(LaunchConfiguration('sphere_radius'), value_type=float),
+                 **sphere_override,
                  'sdf_cell_size': ParameterValue(LaunchConfiguration('sdf_cell_size'), value_type=float),
              }]),
         Node(package='rviz2', executable='rviz2',
@@ -53,13 +55,14 @@ def generate_launch_description():
     collision_share = get_package_share_directory('roscon_collision')
     return LaunchDescription([
         DeclareLaunchArgument('robot_file',
-                              default_value=str(Path(description_share) / 'urdf' / 'irb2600.urdf'),
+                              default_value=str(Path(description_share) / 'urdf' / 'irb1300.urdf'),
                               description='Absolute path to an expanded robot URDF'),
         DeclareLaunchArgument('environment_file',
                               default_value=str(Path(collision_share) / 'config' / 'environment.yaml'),
                               description='Environment YAML path or package URI'),
         DeclareLaunchArgument('collision_backend', default_value='fcl', choices=['fcl', 'gpu_spheres', 'gpu_sdf']),
-        DeclareLaunchArgument('sphere_radius', default_value='0.10'),
+        DeclareLaunchArgument('sphere_radius', default_value='',
+                              description='Override environment.yaml sphere_radius (metres)'),
         DeclareLaunchArgument('sdf_cell_size', default_value='0.08'),
         DeclareLaunchArgument('gui', default_value='true',
                               description='Use the RViz panel for joint control; false uses the headless publisher'),

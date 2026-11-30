@@ -14,13 +14,13 @@ TEST(AbbIntegration, ReachesTargetWithInstalledDescription) {
   EXPECT_EQ(robot.names.front(), "joint_1");
   EXPECT_EQ(robot.names.back(), "joint_6");
   Eigen::VectorXd seed(6);
-  seed << 0.0, -1.0, 1.2, -1.0, 1.0, 0.0;
+  seed << 0.0, -0.2, -0.6, -1.0, 1.0, 0.0;
   const auto initial = roscon_kinematics::solve(robot, robot.pose(seed), seed, settings);
   ASSERT_TRUE(initial.accepted) << initial.solver_status;
   EXPECT_TRUE(initial.target_reached);
   Eigen::VectorXd desired = seed;
   desired[0] += 0.1;
-  desired[2] -= 0.1;
+  desired[2] += 0.1;
   const auto result =
       roscon_kinematics::solve(robot, robot.pose(desired), initial.joints, settings);
   ASSERT_TRUE(result.accepted) << result.solver_status;
@@ -37,7 +37,7 @@ TEST(AbbIntegration, PredefinedSeedsFindDistinctValidSolutions) {
   roscon_kinematics::Settings settings;
   roscon_kinematics::Robot robot(xml, "base_link", "flange", settings.joint_margin);
   Eigen::VectorXd current(6);
-  current << 0.0, -1.0, 1.2, -1.0, 1.0, 0.0;
+  current << 0.0, -0.2, -0.6, -1.0, 1.0, 0.0;
   const auto target = robot.pose(current);
   const auto seeds = roscon_kinematics::predefined_seeds(robot, current);
   ASSERT_EQ(seeds.size(), 17u);

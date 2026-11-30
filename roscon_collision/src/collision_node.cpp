@@ -13,6 +13,7 @@
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <set>
 #include <sstream>
+#include <std_msgs/msg/color_rgba.hpp>
 #include <std_msgs/msg/string.hpp>
 #include <std_srvs/srv/set_bool.hpp>
 #include <std_srvs/srv/trigger.hpp>
@@ -56,7 +57,7 @@ public:
     }
     sdf_cell_size_ = declare_parameter<double>("sdf_cell_size", 0.08);
     sdf_padding_ = declare_parameter<double>("sdf_padding", 0.25);
-    buildSphereModel(declare_parameter<double>("sphere_radius", 0.10));
+    buildSphereModel(get_parameter("sphere_radius").as_double());
     if (backend_ == "gpu_spheres") {
       prepareGpu();
     } else if (backend_ == "gpu_sdf") {
@@ -76,38 +77,12 @@ public:
     backend_service_ = create_service<std_srvs::srv::SetBool>(
         "~/use_gpu_spheres", [this](const std_srvs::srv::SetBool::Request::SharedPtr request,
                                     std_srvs::srv::SetBool::Response::SharedPtr response) {
-          try {
-            if (request->data) {
-              prepareGpu();
-              backend_ = "gpu_spheres";
-            } else {
-              backend_ = "fcl";
-            }
-            response->success = true;
-            response->message = "Active backend: " + backend_;
-          } catch (const std::exception &exception) {
-            response->success = false;
-            response->message = exception.what();
-          }
-          publishBackend();
+          selectBackend(request->data ? "gpu_spheres" : "fcl", *response);
         });
     sdf_backend_service_ = create_service<std_srvs::srv::SetBool>(
         "~/use_sdf", [this](const std_srvs::srv::SetBool::Request::SharedPtr request,
                             std_srvs::srv::SetBool::Response::SharedPtr response) {
-          try {
-            if (request->data) {
-              prepareSdf();
-              backend_ = "gpu_sdf";
-            } else {
-              backend_ = "fcl";
-            }
-            response->success = true;
-            response->message = "Active backend: " + backend_;
-          } catch (const std::exception &exception) {
-            response->success = false;
-            response->message = exception.what();
-          }
-          publishBackend();
+          selectBackend(request->data ? "gpu_sdf" : "fcl", *response);
         });
     sdf_validation_service_ = create_service<std_srvs::srv::Trigger>(
         "~/validate_sdf",
@@ -129,8 +104,53 @@ public:
   }
 
 private:
-  // Adjacent links share a mechanical joint and are excluded from self checks.
-  // Additional exclusions must be explicitly listed in the environment file.
+  // Initialize a backend before switching, so a failed GPU request keeps the old mode.
+  void selectBackend(const std::string &backend, std_srvs::srv::SetBool::Response &response) {
+    try {
+      if (backend == "gpu_spheres") {
+        prepareGpu();
+      } else if (backend == "gpu_sdf") {
+        prepareSdf();
+      }
+      backend_ = backend;
+      response.success = true;
+      response.message = "Active backend: " + backend_;
+    } catch (const std::exception &exception) {
+      response.success = false;
+      response.message = exception.what();
+    }
+    publishBackend();
+  }
+
+  // Use the same status colors for mesh geometry and sphere covers.
+  static std_msgs::msg::ColorRGBA bodyColor(const Body &body, bool robot, double alpha) {
+    std_msgs::msg::ColorRGBA color;
+    color.a = alpha;
+    if (body.self_collision && body.environment_collision) {
+      // Yellow: both.
+      color.r = 1.0;
+      color.g = 0.9;
+    } else if (body.self_collision) {
+      // Magenta: self collision.
+      color.r = 1.0;
+      color.b = 1.0;
+    } else if (body.environment_collision) {
+      color.r = 1.0; // Red: environment collision.
+    } else if (robot) {
+      // Orange: clear robot.
+      color.r = 1.0;
+      color.g = 0.45;
+      color.b = 0.08;
+    } else {
+      // Blue: clear environment.
+      color.r = 0.25;
+      color.g = 0.65;
+      color.b = 0.85;
+    }
+    return color;
+  }
+
+  // Load geometry and movable joints; the environment defines collision exclusions.
   void loadRobot() {
     for (const auto &joint_entry : robot_.joints_) {
       const urdf::Joint &joint = *joint_entry.second;
@@ -146,7 +166,6 @@ private:
         }
         joint_positions_[joint.name] = 0.0;
       }
-      ignored_pairs_.insert(orderedPair(joint.parent_link_name, joint.child_link_name));
     }
     for (const auto &link_entry : robot_.links_) {
       const urdf::Link &link = *link_entry.second;
@@ -190,6 +209,15 @@ private:
 
   void loadEnvironment(const std::string &path) {
     const YAML::Node configuration = YAML::LoadFile(path);
+    // ROS/launch overrides take precedence over the environment-file default.
+    declare_parameter<double>("sphere_radius", configuration["sphere_radius"].as<double>(0.10));
+    // Default preserves existing behavior. Only direct parent-child pairs are exempt.
+    if (configuration["ignore_adjacent_links"].as<bool>(true)) {
+      for (const auto &entry : robot_.joints_) {
+        const auto &joint = *entry.second;
+        ignored_pairs_.insert(orderedPair(joint.parent_link_name, joint.child_link_name));
+      }
+    }
     const YAML::Node exclusions = configuration["disabled_self_collisions"];
     if (exclusions && !exclusions.IsSequence()) {
       throw std::runtime_error("disabled_self_collisions must be a list");
@@ -379,31 +407,8 @@ private:
       marker.ns = robot ? "robot_collision" : "environment";
       marker.id = static_cast<int>(index);
       marker.pose = transformToPose(body.object->getTransform());
-      marker.color.a = 1.0;
-      if (backend_ == "gpu_sdf" && !robot) {
-        marker.color.a = 0.18; // Show the distance slice inside the environment surface.
-      }
-      if (body.self_collision && body.environment_collision) {
-        marker.color.r = 1.0;
-        marker.color.g = 0.9;
-        marker.color.b = 0.0;
-      } else if (body.self_collision) {
-        marker.color.r = 1.0;
-        marker.color.g = 0.0;
-        marker.color.b = 1.0;
-      } else if (body.environment_collision) {
-        marker.color.r = 1.0;
-        marker.color.g = 0.0;
-        marker.color.b = 0.0;
-      } else if (robot) {
-        marker.color.r = 1.0;
-        marker.color.g = 0.45;
-        marker.color.b = 0.08;
-      } else {
-        marker.color.r = 0.25;
-        marker.color.g = 0.65;
-        marker.color.b = 0.85;
-      }
+      const double alpha = backend_ == "gpu_sdf" && !robot ? 0.18 : 1.0;
+      marker.color = bodyColor(body, robot, alpha);
       markers.markers.push_back(marker);
     }
   }
@@ -420,13 +425,6 @@ private:
       // The displayed surfaces are the zero level sets of the environment SDFs.
       appendMarkers(environment_bodies_, false, markers);
     }
-    // Clear the floating text left by older versions of the demo.
-    visualization_msgs::msg::Marker old_label;
-    old_label.header.frame_id = fixed_frame_;
-    old_label.ns = "status";
-    old_label.id = 0;
-    old_label.action = visualization_msgs::msg::Marker::DELETE;
-    markers.markers.push_back(old_label);
     marker_publisher_->publish(markers);
   }
 
@@ -435,6 +433,12 @@ private:
       return robot_bodies_.at(index);
     }
     return environment_bodies_.at(index - robot_bodies_.size());
+  }
+
+  bool ignoreSelfPair(const Body &first, const Body &second) const {
+    // Includes direct parent-child pairs enabled by the environment configuration.
+    return first.link_name == second.link_name ||
+           ignored_pairs_.count(orderedPair(first.link_name, second.link_name)) != 0;
   }
 
   void buildSphereModel(double radius) {
@@ -452,10 +456,10 @@ private:
     starts.push_back(local_spheres_.size());
     for (int first = 0; first < static_cast<int>(robot_bodies_.size()); ++first) {
       for (int second = first + 1; second < body_count; ++second) {
+        // Filter before generating sphere pairs, so neither GPU sphere nor SDF
+        // self checks can report contact between directly connected links.
         if (second < static_cast<int>(robot_bodies_.size()) &&
-            (bodyAt(first).link_name == bodyAt(second).link_name ||
-             ignored_pairs_.count(orderedPair(bodyAt(first).link_name, bodyAt(second).link_name)) >
-                 0)) {
+            ignoreSelfPair(bodyAt(first), bodyAt(second))) {
           continue;
         }
         allowed_body_pairs_.emplace_back(first, second);
@@ -645,23 +649,8 @@ private:
         marker.scale.x = 2.0 * sphere.radius;
         marker.scale.y = 2.0 * sphere.radius;
         marker.scale.z = 2.0 * sphere.radius;
-        marker.color.a = 0.65;
-        if (body.self_collision && body.environment_collision) {
-          marker.color.r = 1.0;
-          marker.color.g = 0.9;
-        } else if (body.self_collision) {
-          marker.color.r = 1.0;
-          marker.color.b = 1.0;
-        } else if (body.environment_collision) {
-          marker.color.r = 1.0;
-        } else if (sphere.body < static_cast<int>(robot_bodies_.size())) {
-          marker.color.r = 1.0;
-          marker.color.g = 0.45;
-          marker.color.b = 0.08;
-        } else {
-          marker.color.g = 0.65;
-          marker.color.b = 0.85;
-        }
+        const bool robot = sphere.body < static_cast<int>(robot_bodies_.size());
+        marker.color = bodyColor(body, robot, 0.65);
         markers.markers.push_back(marker);
       }
     }

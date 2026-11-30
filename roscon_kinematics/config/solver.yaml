@@ -2,7 +2,7 @@ roscon_kinematics:
   ros__parameters:
     base_link: base_link
     tip_link: flange
-    initial_joints: [0.0, -1.0, 1.2, -1.0, 1.0, 0.0]
+    initial_joints: [0.0, -0.2, -0.6, -1.0, 1.0, 0.0]
     position_scale: 0.1
     position_weight: 1.0
     orientation_weight: 1.0

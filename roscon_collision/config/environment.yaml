@@ -1,8 +1,14 @@
 # Positions are measured in the robot root frame (base_link), in meters.
 # Rotations are roll, pitch, yaw, in radians. All objects are static.
-# The supplied wrist meshes overlap at the zero pose across link_5.
-# Remove this explicit demo exclusion if you want to inspect that mesh overlap.
+# Maximum covering-sphere radius in metres. Smaller = more spheres and more work.
+# Applies to robot and environment covers; exact sphere shapes keep their own radius.
+sphere_radius: 0.10
+# Ignore only directly connected parent-child links. Set false to check them too.
+ignore_adjacent_links: true
+# Additional explicit exclusions, independent of the setting above.
+# Set [] to check all non-neighbor pairs. Listed pairs are ignored entirely.
 disabled_self_collisions:
+  - [link_2, link_4]
   - [link_4, link_6]
 objects:
   - name: workbench

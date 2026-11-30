@@ -2,6 +2,7 @@
 #include "roscon_kinematics/multi_seed.hpp"
 #include "roscon_kinematics/solver.hpp"
 #include <fstream>
+#include <filesystem>
 #include <gtest/gtest.h>
 
 const std::string simple_robot = R"(
@@ -39,6 +40,28 @@ TEST(CollisionFilter, EnvironmentCollisionAndVisibleGeometry) {
   EXPECT_DOUBLE_EQ(markers.markers[0].pose.position.x, 1.0);
 }
 
+TEST(CollisionFilter, AdjacentLinksFollowEnvironmentSetting) {
+  const std::string robot = R"(
+<robot name="adjacent_test">
+  <link name="base"><collision><geometry><sphere radius="0.1"/></geometry></collision></link>
+  <link name="tip"><collision><geometry><sphere radius="0.1"/></geometry></collision></link>
+  <joint name="angle" type="revolute"><parent link="base"/><child link="tip"/>
+    <axis xyz="0 0 1"/><limit lower="-3" upper="3" effort="1" velocity="1"/></joint>
+</robot>)";
+  const auto path = std::filesystem::path(::testing::TempDir()) / "adjacent_links_test.yaml";
+  for (bool ignore : {true, false}) {
+    {
+      std::ofstream file(path);
+      file << "objects: []\nignore_adjacent_links: " << (ignore ? "true" : "false") << '\n';
+    }
+    roscon_collision::SceneChecker checker(robot, path.string(), 0.06);
+    for (const std::string backend : {"fcl", "spheres", "sdf"}) {
+      EXPECT_EQ(checker.check({"angle"}, {0.0}, backend).self_collision, !ignore) << backend;
+    }
+  }
+  std::filesystem::remove(path);
+}
+
 TEST(CollisionFilter, AbbStartupHasCollisionFreeCandidates) {
   std::ifstream input(ABB_TEST_URDF);
   ASSERT_TRUE(input.good());
@@ -47,7 +70,7 @@ TEST(CollisionFilter, AbbStartupHasCollisionFreeCandidates) {
   roscon_kinematics::Robot robot(xml, "base_link", "flange", settings.joint_margin);
   roscon_collision::SceneChecker checker(xml, ABB_SCENE, 0.06);
   Eigen::VectorXd current(6);
-  current << 0.0, -1.0, 1.2, -1.0, 1.0, 0.0;
+  current << 0.0, -0.2, -0.6, -1.0, 1.0, 0.0;
   const auto target = robot.pose(current);
   size_t free = 0;
   size_t rejected = 0;

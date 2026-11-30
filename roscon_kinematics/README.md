@@ -1,7 +1,7 @@
 # IPOPT inverse kinematics
 
 A small ROS 2 Jazzy C++ package for full-pose inverse kinematics. The demo uses
-this workspace's `roscon_description` ABB IRB 2600-12/1.65 arm. No neural network or checkpoint is
+this workspace's `roscon_description` ABB IRB1300-7/1.4 arm. No neural network or checkpoint is
 needed. This is a configuration solver and visualization, not a motion controller.
 
 ## Build and run
@@ -256,7 +256,6 @@ The local prefix option currently targets Ubuntu x86-64 library layouts.
 
 Interactive target rendering after the namespace fix:
 
-![Always-active translation arrows and rotation rings](docs/images/interactive-target.png)
 
 RViz Jazzy's namespace property is defined in the
 [InteractiveMarkerDisplay implementation](https://github.com/ros2/rviz/blob/jazzy/rviz_default_plugins/src/rviz_default_plugins/displays/interactive_markers/interactive_marker_display.cpp).

@@ -53,7 +53,7 @@ public:
       throw std::runtime_error("Collision environment frame must match the URDF root and IK base");
     }
     auto initial =
-        declare_parameter<std::vector<double>>("initial_joints", {0.0, -1.0, 1.2, -1.0, 1.0, 0.0});
+        declare_parameter<std::vector<double>>("initial_joints", {0.0, -0.2, -0.6, -1.0, 1.0, 0.0});
     joints_ = Eigen::Map<Eigen::VectorXd>(initial.data(), initial.size());
     if (joints_.size() != robot_->lower.size()) {
       throw std::runtime_error("initial_joints size does not match chain");

@@ -51,7 +51,7 @@ TEST(AbbPlanner, PlansRefinesAndIndependentlyValidates) {
   roscon_planner::Planner planner(read(ABB_URDF), TEST_ENVIRONMENT, "base_link", "flange", ik,
                                   settings);
   Eigen::VectorXd start(6);
-  start << 0.0, -1.0, 1.2, -1.0, 1.0, 0.0;
+  start << 0.0, -0.2, -0.6, -1.0, 1.0, 0.0;
   auto goal = start;
   goal[0] += 0.9;
   goal[1] += 0.1;
@@ -105,7 +105,7 @@ TEST(PlannerVariants, EveryOmplAndOptimizerCombination) {
   roscon_planner::Planner planner(read(ABB_URDF), TEST_ENVIRONMENT, "base_link", "flange", ik,
                                   settings);
   Eigen::VectorXd start(6);
-  start << 0.0, -1.0, 1.2, -1.0, 1.0, 0.0;
+  start << 0.0, -0.2, -0.6, -1.0, 1.0, 0.0;
   auto goal = start;
   goal[0] += 0.35;
   goal[1] += 0.1;

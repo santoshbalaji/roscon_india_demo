@@ -47,7 +47,7 @@ public:
                           std::istreambuf_iterator<char>());
     planner_ = std::make_unique<Planner>(xml, environment, base_, tip, ik, settings);
     const auto initial =
-        declare_parameter<std::vector<double>>("initial_joints", {0.0, -1.0, 1.2, -1.0, 1.0, 0.0});
+        declare_parameter<std::vector<double>>("initial_joints", {0.0, -0.2, -0.6, -1.0, 1.0, 0.0});
     home_ = Eigen::Map<const Eigen::VectorXd>(initial.data(), initial.size());
     std::string reason;
     if (!planner_->validState(home_, backend_, reason)) {

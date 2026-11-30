@@ -4,13 +4,13 @@ Each package has one role:
 
 | Package | Start here | Responsibility |
 | --- | --- | --- |
-| `roscon_description` | `urdf/irb2600.urdf` | ABB links, joints, limits and mesh resources |
+| `roscon_description` | `urdf/irb1300_macro.xacro` | ABB links, joints, limits and mesh resources |
 | `roscon_msgs` | `msg/` and `srv/` | Messages shared by the nodes and RViz panels |
 | `roscon_collision` | `include/roscon_collision/scene_checker.hpp` | Check robot configurations against the robot and environment |
 | `roscon_kinematics` | `include/roscon_kinematics/solver.hpp` | Forward kinematics, Jacobian and constrained IPOPT IK |
 | `roscon_planner` | `src/planner.cpp` | Generate IK goals, plan with OMPL, refine and validate the path |
 | `roscon_rviz_plugins` | `src/*_panel.cpp` | Display status and send requests from RViz |
-| `roscon_gearbox_demo` | `config/` and `launch/demo.launch.py` | Assembly fixtures, target presets and a repeatable pipeline check |
+| `roscon_welding_demo` | `config/` and `launch/demo.launch.py` | Welding fixture, taught seam playback and a repeatable collision/TCP check |
 
 ## Follow a planning request
 
@@ -44,8 +44,8 @@ Python caches are ignored and do not belong in source control.
 From the workspace root, after sourcing ROS and the existing workspace:
 
 ```bash
-colcon build --packages-up-to roscon_gearbox_demo --cmake-args -DCMAKE_BUILD_TYPE=Release
-colcon test --packages-select roscon_collision roscon_kinematics roscon_planner roscon_rviz_plugins roscon_gearbox_demo
+colcon build --packages-up-to roscon_welding_demo --cmake-args -DCMAKE_BUILD_TYPE=Release
+colcon test --packages-select roscon_collision roscon_kinematics roscon_planner roscon_rviz_plugins roscon_welding_demo
 colcon test-result --verbose
 ```
 

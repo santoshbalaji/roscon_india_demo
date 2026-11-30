@@ -4,6 +4,7 @@ from pathlib import Path
 import signal
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 
 import pytest
 import rclpy
@@ -59,7 +60,7 @@ f 4 5 8
 
 
 @pytest.mark.parametrize('backend', ['fcl', 'gpu_spheres', 'gpu_sdf'])
-@pytest.mark.parametrize('shape_type', ['box', 'sphere', 'cylinder', 'mesh', 'both'])
+@pytest.mark.parametrize('shape_type', ['box', 'sphere', 'cylinder', 'mesh', 'both', 'adjacent', 'adjacent_checked'])
 def test_collision_changes_and_colors(tmp_path, shape_type, backend):
     if backend != 'fcl' and os.environ.get('ROSCON_TEST_CUDA') != '1':
         pytest.skip('Set ROSCON_TEST_CUDA=1 to run GPU ROS integration tests')
@@ -77,10 +78,20 @@ def test_collision_changes_and_colors(tmp_path, shape_type, backend):
     if shape_type == 'both':
         obstacle['position'] = [0.0, 0.0, 0.0]
     environment_path = tmp_path / 'environment.yaml'
-    environment_path.write_text(yaml.safe_dump({'objects': [obstacle]}))
+    environment_path.write_text(yaml.safe_dump({
+        'objects': [obstacle], 'ignore_adjacent_links': shape_type != 'adjacent_checked'}))
+    robot = ROBOT
+    if shape_type in ('adjacent', 'adjacent_checked'):
+        # Connect the same two overlapping shapes directly instead of through
+        # the spacer. Only this topology change should suppress self collision.
+        root = ET.fromstring(ROBOT)
+        root.remove(root.find("link[@name='spacer']"))
+        root.remove(root.find("joint[@name='tip_mount']"))
+        root.find("joint[@name='slide']/child").set('link', 'tip')
+        robot = ET.tostring(root, encoding='unicode')
     parameters_path = tmp_path / 'parameters.yaml'
     parameters_path.write_text(yaml.safe_dump({'roscon_collision': {'ros__parameters': {
-        'robot_description': ROBOT,
+        'robot_description': robot,
         'environment_file': str(environment_path),
         'update_rate': 30.0,
         'collision_backend': backend,
@@ -173,7 +184,10 @@ def test_collision_changes_and_colors(tmp_path, shape_type, backend):
             wait_for(0.0, 'SELF: base_link <-> tip', (1.0, 0.9, 0.0))
             assert 'ENVIRONMENT: tip <-> obstacle' in received['status']
         else:
-            wait_for(0.0, 'SELF: base_link <-> tip', (1.0, 0.0, 1.0))
+            if shape_type == 'adjacent':
+                wait_for(0.0, 'Collision free', (1.0, 0.45, 0.08))
+            else:
+                wait_for(0.0, 'SELF: base_link <-> tip', (1.0, 0.0, 1.0))
             wait_for(1.8, 'ENVIRONMENT: tip <-> obstacle', (1.0, 0.0, 0.0))
             if active_backend == 'gpu_spheres':
                 obstacle_marker = next(marker for marker in received['spheres']

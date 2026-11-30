@@ -30,7 +30,7 @@ def generate_launch_description():
     robot = Path(get_package_share_directory('roscon_description'))
     return LaunchDescription([
         DeclareLaunchArgument('rviz', default_value='true'),
-        DeclareLaunchArgument('urdf_file', default_value=str(robot / 'urdf/irb2600.urdf')),
+        DeclareLaunchArgument('urdf_file', default_value=str(robot / 'urdf/irb1300.urdf')),
         DeclareLaunchArgument('environment_file', default_value=str(share / 'config/environment.yaml')),
         DeclareLaunchArgument('parameters', default_value=str(share / 'config/planner.yaml')),
         OpaqueFunction(function=nodes),
