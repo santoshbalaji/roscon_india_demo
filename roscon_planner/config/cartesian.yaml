@@ -1,0 +1,23 @@
+roscon_cartesian_planner:
+  ros__parameters:
+    base_link: base_link
+    tip_link: flange
+    collision_backend: fcl
+    # Cartesian sampling and physical joint continuity limits.
+    translation_step: 0.02
+    rotation_step: 0.08
+    max_joint_step: 0.2
+    validation_joint_step: 0.01
+    max_subdivisions: 6
+    max_ik_calls: 2000
+    max_output_points: 100000
+    # Conservative timing limits for every joint (rad/s and rad/s^2).
+    max_velocity: 0.5
+    max_acceleration: 1.0
+    sample_period: 0.02
+    position_tolerance: 0.005
+    orientation_tolerance: 0.02
+    minimum_singular_value: 0.05
+    joint_margin: 0.01
+    posture_weight: 0.0001
+    max_iterations: 250

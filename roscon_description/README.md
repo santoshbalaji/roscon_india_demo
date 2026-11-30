@@ -17,8 +17,9 @@ source install/setup.bash
 ros2 launch roscon_description view.launch.py
 ```
 
-The viewer publishes the zero joint pose and opens RViz. Dependencies include
-Xacro, RViz, robot_state_publisher and joint_state_publisher.
+The viewer opens RViz and the joint-state publisher GUI. Move the joint sliders
+to update the robot pose in RViz. Dependencies include Xacro, RViz,
+robot_state_publisher and joint_state_publisher_gui.
 
 ## Models
 

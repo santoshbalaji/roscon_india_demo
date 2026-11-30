@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- The existing arm is unchanged. One bounded linear joint adds redundancy. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="roscon_track">
+  <xacro:include filename="$(find roscon_description)/urdf/irb1300_macro.xacro"/>
+  <link name="track_base">
+    <visual>
+      <origin xyz="0 0 -0.18"/>
+      <geometry>
+        <box size="0.65 2.2 0.16"/>
+      </geometry>
+      <material name="track_grey">
+        <color rgba="0.25 0.3 0.35 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.18"/>
+      <geometry>
+        <box size="0.65 2.2 0.16"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="track_carriage">
+    <visual>
+      <origin xyz="0 0 -0.05"/>
+      <geometry>
+        <box size="0.6 0.6 0.1"/>
+      </geometry>
+      <material name="carriage_blue">
+        <color rgba="0.15 0.35 0.65 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.05"/>
+      <geometry>
+        <box size="0.6 0.6 0.1"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="track_joint" type="prismatic">
+    <parent link="track_base"/>
+    <child link="track_carriage"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.75" upper="0.75" effort="1000" velocity="0.3"/>
+  </joint>
+  <joint name="arm_mount" type="fixed">
+    <parent link="track_carriage"/>
+    <child link="base_link"/>
+  </joint>
+  <xacro:abb_irb1300_7_140 prefix=""/>
+</robot>

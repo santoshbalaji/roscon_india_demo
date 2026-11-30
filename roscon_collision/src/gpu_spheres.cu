@@ -4,16 +4,20 @@
 #include <cuda_runtime.h>
 #include <stdexcept>
 
-namespace roscon_collision {
-static void requireCuda(cudaError_t result, const std::string &operation) {
+namespace roscon_collision
+{
+static void requireCuda(cudaError_t result, const std::string & operation)
+{
   if (result != cudaSuccess) {
     throw std::runtime_error(operation + ": " + cudaGetErrorString(result));
   }
 }
 
 // One thread moves one sphere from its body's local frame into the robot root frame.
-__global__ void transformSpheres(const Sphere *local_spheres, Sphere *world_spheres,
-                                 const SphereTransform *transforms, int sphere_count) {
+__global__ void transformSpheres(
+  const Sphere *local_spheres, Sphere *world_spheres,
+  const SphereTransform *transforms, int sphere_count)
+{
   const int index = blockIdx.x * blockDim.x + threadIdx.x;
   if (index >= sphere_count) {
     return;
@@ -22,17 +26,19 @@ __global__ void transformSpheres(const Sphere *local_spheres, Sphere *world_sphe
   const SphereTransform transform = transforms[sphere.body];
   Sphere world = sphere;
   world.x = transform.values[0] * sphere.x + transform.values[1] * sphere.y +
-            transform.values[2] * sphere.z + transform.values[3];
+    transform.values[2] * sphere.z + transform.values[3];
   world.y = transform.values[4] * sphere.x + transform.values[5] * sphere.y +
-            transform.values[6] * sphere.z + transform.values[7];
+    transform.values[6] * sphere.z + transform.values[7];
   world.z = transform.values[8] * sphere.x + transform.values[9] * sphere.y +
-            transform.values[10] * sphere.z + transform.values[11];
+    transform.values[10] * sphere.z + transform.values[11];
   world_spheres[index] = world;
 }
 
 // One thread checks one allowed pair. Touching spheres count as collision.
-__global__ void collideSpheres(const Sphere *spheres, const SpherePair *pairs,
-                               unsigned char *collisions, int pair_count) {
+__global__ void collideSpheres(
+  const Sphere *spheres, const SpherePair *pairs,
+  unsigned char *collisions, int pair_count)
+{
   const int index = blockIdx.x * blockDim.x + threadIdx.x;
   if (index >= pair_count) {
     return;
@@ -44,11 +50,12 @@ __global__ void collideSpheres(const Sphere *spheres, const SpherePair *pairs,
   const double difference_z = first.z - second.z;
   const double radius_sum = first.radius + second.radius;
   const double distance_squared =
-      difference_x * difference_x + difference_y * difference_y + difference_z * difference_z;
+    difference_x * difference_x + difference_y * difference_y + difference_z * difference_z;
   collisions[index] = distance_squared <= radius_sum * radius_sum;
 }
 
-std::string GpuSpheres::deviceName() {
+std::string GpuSpheres::deviceName()
+{
   int device_count = 0;
   requireCuda(cudaGetDeviceCount(&device_count), "CUDA device discovery");
   if (device_count == 0) {
@@ -60,11 +67,13 @@ std::string GpuSpheres::deviceName() {
   return properties.name;
 }
 
-GpuSpheres::~GpuSpheres() {
+GpuSpheres::~GpuSpheres()
+{
   release();
 }
 
-void GpuSpheres::release() {
+void GpuSpheres::release()
+{
   cudaFree(local_spheres_);
   cudaFree(world_spheres_);
   cudaFree(pairs_);
@@ -80,23 +89,27 @@ void GpuSpheres::release() {
   body_count_ = 0;
 }
 
-void GpuSpheres::initialize(const std::vector<Sphere> &spheres,
-                            const std::vector<SpherePair> &pairs, int body_count) {
+void GpuSpheres::initialize(
+  const std::vector<Sphere> & spheres,
+  const std::vector<SpherePair> & pairs, int body_count)
+{
   deviceName();
   release();
   if (spheres.empty() || spheres.size() > 10000 || pairs.size() > 5000000 || body_count <= 0) {
     throw std::runtime_error("Sphere scene must have 1..10000 spheres and at most 5000000 pairs");
   }
-  for (const Sphere &sphere : spheres) {
+  for (const Sphere & sphere : spheres) {
     if (sphere.body < 0 || sphere.body >= body_count || !std::isfinite(sphere.x) ||
-        !std::isfinite(sphere.y) || !std::isfinite(sphere.z) || !std::isfinite(sphere.radius) ||
-        sphere.radius <= 0.0) {
+      !std::isfinite(sphere.y) || !std::isfinite(sphere.z) || !std::isfinite(sphere.radius) ||
+      sphere.radius <= 0.0)
+    {
       throw std::runtime_error("Invalid sphere center, radius, or body index");
     }
   }
-  for (const SpherePair &pair : pairs) {
+  for (const SpherePair & pair : pairs) {
     if (pair.first < 0 || pair.second < 0 || pair.first >= static_cast<int>(spheres.size()) ||
-        pair.second >= static_cast<int>(spheres.size())) {
+      pair.second >= static_cast<int>(spheres.size()))
+    {
       throw std::runtime_error("Invalid sphere pair index");
     }
   }
@@ -126,7 +139,8 @@ void GpuSpheres::initialize(const std::vector<Sphere> &spheres,
   }
 }
 
-SphereResults GpuSpheres::check(const std::vector<SphereTransform> &transforms) {
+SphereResults GpuSpheres::check(const std::vector<SphereTransform> & transforms)
+{
   if (sphere_count_ == 0 || static_cast<int>(transforms.size()) != body_count_) {
     throw std::runtime_error("GPU sphere scene is not initialized or transform count is incorrect");
   }
@@ -136,12 +150,12 @@ SphereResults GpuSpheres::check(const std::vector<SphereTransform> &transforms) 
   const int threads_per_block = 256;
   const int sphere_blocks = (sphere_count_ + threads_per_block - 1) / threads_per_block;
   transformSpheres<<<sphere_blocks, threads_per_block>>>(local_spheres_, world_spheres_,
-                                                         transforms_, sphere_count_);
+  transforms_, sphere_count_);
   requireCuda(cudaGetLastError(), "Launch sphere transform kernel");
   if (pair_count_ > 0) {
     const int pair_blocks = (pair_count_ + threads_per_block - 1) / threads_per_block;
     collideSpheres<<<pair_blocks, threads_per_block>>>(world_spheres_, pairs_, collisions_,
-                                                       pair_count_);
+    pair_count_);
     requireCuda(cudaGetLastError(), "Launch sphere collision kernel");
   }
   requireCuda(cudaDeviceSynchronize(), "Complete GPU sphere checks");

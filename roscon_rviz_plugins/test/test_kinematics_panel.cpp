@@ -2,6 +2,8 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QScrollArea>
+#include <QTabWidget>
+#include <QToolButton>
 #include <cmath>
 #include <functional>
 #include <gtest/gtest.h>
@@ -35,11 +37,13 @@ TEST(KinematicsPanel, ReadoutsExplicitCommandsResetAndStaleState) {
       "/ik_solutions", rclcpp::QoS(1).transient_local());
   int searches = 0, previews = 0;
   geometry_msgs::msg::PoseStamped search_target;
+  roscon_msgs::msg::IKSearch search_request;
   roscon_msgs::msg::IKSelection preview;
-  auto search_sub = node->create_subscription<geometry_msgs::msg::PoseStamped>(
-      "/ik_find_solutions", 10, [&](geometry_msgs::msg::PoseStamped::ConstSharedPtr message) {
+  auto search_sub = node->create_subscription<roscon_msgs::msg::IKSearch>(
+      "/ik_search", 10, [&](roscon_msgs::msg::IKSearch::ConstSharedPtr message) {
         ++searches;
-        search_target = *message;
+        search_request = *message;
+        search_target = message->target;
       });
   auto preview_sub = node->create_subscription<roscon_msgs::msg::IKSelection>(
       "/ik_select_solution", 10, [&](roscon_msgs::msg::IKSelection::ConstSharedPtr message) {
@@ -66,13 +70,33 @@ TEST(KinematicsPanel, ReadoutsExplicitCommandsResetAndStaleState) {
         response->success = true;
         response->message = "Reset accepted";
       });
+  int training_requests = 0;
+  auto training_status = node->create_publisher<std_msgs::msg::String>(
+      "/ik_training_status", rclcpp::QoS(1).transient_local());
+  auto training_service = node->create_service<std_srvs::srv::Trigger>(
+      "/ik_train_model", [&](std_srvs::srv::Trigger::Request::ConstSharedPtr,
+                             std_srvs::srv::Trigger::Response::SharedPtr reply) {
+        ++training_requests;
+        reply->success = true;
+        reply->message = "Training started";
+        std_msgs::msg::String progress;
+        progress.data = "Training: fitting MDN";
+        training_status->publish(progress);
+      });
   roscon_rviz_plugins::KinematicsPanel panel;
   panel.onInitialize();
   panel.resize(500, 720);
   panel.show();
+  auto *tabs = panel.findChild<QTabWidget *>("kinematics_tabs");
+  EXPECT_EQ(tabs->currentIndex(), 1);
+  EXPECT_EQ(tabs->count(), 3);
+  EXPECT_EQ(tabs->tabText(2), "Training");
+  EXPECT_EQ(panel.findChild<QToolButton *>("ik_diagnostics"), nullptr);
+  EXPECT_TRUE(panel.findChild<QLabel *>("ik_status_details")->isVisible());
+  tabs->setCurrentIndex(0);
   std_msgs::msg::String model;
   model.data = R"(<robot name="test"><link name="base"/><link name="tip"/>
-    <joint name="joint_1" type="revolute"><parent link="base"/><child link="tip"/>
+    <joint name="joint_1" type="prismatic"><parent link="base"/><child link="tip"/>
     <axis xyz="0 0 1"/><limit lower="-2" upper="2" effort="1" velocity="1"/></joint></robot>)";
   description->publish(model);
   sensor_msgs::msg::JointState state;
@@ -98,6 +122,19 @@ TEST(KinematicsPanel, ReadoutsExplicitCommandsResetAndStaleState) {
   auto *joint = panel.findChild<QDoubleSpinBox *>("joint_1_target");
   ASSERT_NE(joint, nullptr);
   EXPECT_DOUBLE_EQ(joint->value(), 0.25);
+  EXPECT_TRUE(panel.findChild<QTableWidget *>("joint_positions")->item(0, 0)->text().contains("(m)"));
+  auto *train = panel.findChild<QPushButton *>("train_model");
+  ASSERT_TRUE(waitFor(executor, [&]() { return train->isEnabled(); }));
+  EXPECT_FALSE(train->isVisible());
+  tabs->setCurrentIndex(2);
+  EXPECT_TRUE(train->isVisible());
+  EXPECT_TRUE(panel.findChild<QLabel *>("ik_status_details")->isVisible());
+  train->click();
+  ASSERT_TRUE(waitFor(executor, [&]() { return training_requests == 1 && !train->isEnabled(); }));
+  std_msgs::msg::String completed;
+  completed.data = "Training complete: Model loaded";
+  training_status->publish(completed);
+  ASSERT_TRUE(waitFor(executor, [&]() { return train->isEnabled(); }));
   joint->setValue(0.5);
   EXPECT_EQ(joint_commands, 0); // Editing never publishes robot states or commands.
   apply->click();
@@ -111,15 +148,16 @@ TEST(KinematicsPanel, ReadoutsExplicitCommandsResetAndStaleState) {
   EXPECT_DOUBLE_EQ(joint->value(), 0.4);
   auto *x = panel.findChild<QDoubleSpinBox *>("pose_target_0");
   auto *yaw = panel.findChild<QDoubleSpinBox *>("pose_target_5");
+  tabs->setCurrentIndex(1);
   x->setValue(0.7);
   yaw->setValue(90);
-  panel.findChild<QPushButton *>("solve_pose")->click();
-  ASSERT_TRUE(waitFor(executor, [&]() { return pose_commands == 1; }));
-  EXPECT_DOUBLE_EQ(pose_command.pose.position.x, 0.7);
-  EXPECT_EQ(pose_command.header.frame_id, "base_link");
-  EXPECT_NEAR(pose_command.pose.orientation.z, std::sqrt(0.5), 1e-6);
+  EXPECT_EQ(pose_commands, 0);
+  EXPECT_EQ(panel.findChild<QToolButton *>("ik_advanced"), nullptr);
+  actual.pose.position.x = 0.75;
+  ASSERT_TRUE(waitFor(executor, [&]() { return x->value() == 0.75; }));
+  EXPECT_EQ(pose_commands, 0);
   panel.findChild<QPushButton *>("copy_pose")->click();
-  EXPECT_DOUBLE_EQ(x->value(), 0.6);
+  EXPECT_DOUBLE_EQ(x->value(), 0.75);
   EXPECT_DOUBLE_EQ(yaw->value(), 0);
   auto *reset = panel.findChild<QPushButton *>("reset_ik");
   ASSERT_TRUE(waitFor(executor, [&]() { return reset->isEnabled(); }));
@@ -135,6 +173,8 @@ TEST(KinematicsPanel, ReadoutsExplicitCommandsResetAndStaleState) {
   EXPECT_DOUBLE_EQ(search_target.pose.position.x, actual.pose.position.x);
   roscon_msgs::msg::IKSolutions results;
   results.generation = 1;
+  results.method = "ipopt";
+  results.collision_backend = "sdf";
   results.target = actual.pose;
   results.seeds_total = 17;
   results.seeds_tried = 17;
@@ -153,8 +193,12 @@ TEST(KinematicsPanel, ReadoutsExplicitCommandsResetAndStaleState) {
   ASSERT_TRUE(waitFor(executor, [&]() { return list->count() == 2 && show->isEnabled(); }));
   auto *summary = panel.findChild<QLabel *>("solution_summary");
   ASSERT_NE(summary, nullptr);
-  EXPECT_TRUE(summary->text().contains("3 self / 8 environment"));
-  EXPECT_TRUE(summary->text().contains("link_6 <-> ball"));
+  EXPECT_TRUE(summary->text().contains("2 solutions"));
+  EXPECT_EQ(panel.findChild<QLabel *>("ik_status")->text(), "TARGET REACHED");
+  auto *details = panel.findChild<QLabel *>("solution_details");
+  EXPECT_TRUE(details->isVisible());
+  EXPECT_TRUE(details->text().contains("3 self / 8 environment"));
+  EXPECT_TRUE(details->text().contains("link_6 <-> ball"));
   list->setCurrentIndex(1);
   show->click();
   ASSERT_TRUE(waitFor(executor, [&]() { return previews == 1; }));
@@ -166,6 +210,44 @@ TEST(KinematicsPanel, ReadoutsExplicitCommandsResetAndStaleState) {
   results.solutions.clear();
   candidates->publish(results);
   ASSERT_TRUE(waitFor(executor, [&]() { return list->count() == 0 && !show->isEnabled(); }));
+  EXPECT_EQ(search_request.method, "ipopt");
+  EXPECT_EQ(search_request.collision_backend, "sdf");
+  panel.findChild<QComboBox *>("ik_method")->setCurrentIndex(1);
+  panel.findChild<QComboBox *>("ik_collision_backend")->setCurrentText("fcl");
+  ASSERT_TRUE(waitFor(executor, [&]() { return find->isEnabled(); }));
+  find->click();
+  ASSERT_TRUE(waitFor(executor, [&]() { return searches == 2; }));
+  EXPECT_EQ(search_request.method, "learned");
+  EXPECT_EQ(search_request.collision_backend, "fcl");
+  EXPECT_EQ(search_request.candidates, 24u);
+  EXPECT_EQ(search_request.random_seed, 42u);
+  results.generation = 3;
+  results.method = "learned";
+  results.collision_backend = "fcl";
+  results.seeds_total = 32;
+  results.complete = false;
+  results.solutions.push_back(first);
+  candidates->publish(results);
+  ASSERT_TRUE(waitFor(executor, [&]() { return list->count() == 1; }));
+  EXPECT_FALSE(show->isEnabled()); // The final ranking must finish before preview.
+  results.complete = true;
+  candidates->publish(results);
+  ASSERT_TRUE(waitFor(executor, [&]() { return show->isEnabled(); }));
+  EXPECT_TRUE(details->text().contains("learned / fcl"));
+  panel.findChild<QTabWidget *>()->setCurrentIndex(1);
+  panel.resize(460, 720);
+  QApplication::processEvents();
+  panel.grab().save("/tmp/learned-ik-panel.png");
+  tabs->setCurrentIndex(2);
+  ASSERT_TRUE(waitFor(executor, [&]() {
+    return tabs->height() < 300 && panel.findChild<QWidget *>("ik_diagnostics")->y() < 350;
+  })) << "tab y/height: " << tabs->y() << "/" << tabs->height()
+      << " diagnostics y: " << panel.findChild<QWidget *>("ik_diagnostics")->y();
+  QApplication::processEvents();
+  EXPECT_LT(tabs->height(), 300);
+  EXPECT_TRUE(details->isVisible());
+  panel.grab().save("/tmp/kinematics-training-panel.png");
+  tabs->setCurrentIndex(1);
   EXPECT_EQ(node->count_publishers("/joint_states"), 1u);
   // A short RViz dock must keep the remaining controls scrollable.
   panel.resize(340, 280);

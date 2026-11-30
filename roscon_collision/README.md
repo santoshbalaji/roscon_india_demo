@@ -109,3 +109,15 @@ colcon test-result --verbose
 
 Set `ROSCON_TEST_CUDA=1` before `colcon test` to include GPU ROS integration tests.
 Robot assets and attribution are in [roscon_description](../roscon_description/NOTICE.md).
+
+## Shared IK/planning API
+
+`SceneChecker` exposes synchronous candidate checks without publishing joint states.
+Construct it with an explicit device (`"cpu"` by default, or `"cuda"`) and select
+`"fcl"`, `"spheres"`, or `"sdf"` in `check()`. FCL stays on CPU; CUDA sphere/SDF
+checks reuse this package's `GpuSpheres` and `GpuSdf` classes, geometry and pair
+exclusions. GPU failure is reported, never treated as a collision-free result.
+The kinematics demo selects CUDA by default; existing planner calls retain CPU
+behavior. Its `clearance()` method remains a CPU reference calculation.
+
+See the [kinematics GPU guide](../roscon_kinematics/docs/gpu_pipeline.md) for the call path.

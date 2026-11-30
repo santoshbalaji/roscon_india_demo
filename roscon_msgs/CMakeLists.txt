@@ -8,11 +8,14 @@ find_package(geometry_msgs REQUIRED)
 find_package(trajectory_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/IKSolution.msg"
+  "msg/IKSearch.msg"
   "msg/IKSolutions.msg"
   "msg/IKSelection.msg"
   "srv/PlanMotion.srv"
+  "srv/PlanCartesian.srv"
   "srv/SetCollisionBackend.srv"
   "srv/ValidateTrajectory.srv"
   DEPENDENCIES std_msgs sensor_msgs geometry_msgs trajectory_msgs)
 ament_export_dependencies(rosidl_default_runtime)
+install(FILES LICENSE DESTINATION share/${PROJECT_NAME})
 ament_package()

@@ -4,11 +4,14 @@
 #include <cmath>
 #include <stdexcept>
 
-namespace roscon_collision {
-visualization_msgs::msg::Marker makeSdfSlice(const SdfObject &object,
-                                             const std::vector<SdfTriangle> &triangles,
-                                             const fcl::AABBd &bounds, const fcl::Transform3d &pose,
-                                             double cell_size, double padding) {
+namespace roscon_collision
+{
+visualization_msgs::msg::Marker makeSdfSlice(
+  const SdfObject & object,
+  const std::vector<SdfTriangle> & triangles,
+  const fcl::AABBd & bounds, const fcl::Transform3d & pose,
+  double cell_size, double padding)
+{
   if (!std::isfinite(cell_size) || cell_size <= 0.0 || !std::isfinite(padding) || padding <= 0.0) {
     throw std::runtime_error("SDF slice cell size and padding must be finite and positive");
   }

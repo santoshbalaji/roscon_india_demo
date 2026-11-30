@@ -13,3 +13,9 @@ roscon_planner:
     noise_stddev: 0.04
     chomp_iterations: 5
     clearance_margin: 0.03
+    # Cartesian waypoint mode: metres, radians, rad/s, rad/s^2.
+    cartesian_translation_step: 0.02
+    cartesian_rotation_step: 0.08
+    cartesian_max_joint_step: 0.2
+    cartesian_max_velocity: 0.5
+    cartesian_max_acceleration: 1.0

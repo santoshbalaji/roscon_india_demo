@@ -1,33 +1,13 @@
 #include "roscon_kinematics/solver.hpp"
-#include <Eigen/Cholesky>
-#include <Eigen/SVD>
 #include <gtest/gtest.h>
-#include <sstream>
+#include <limits>
 
-// A mesh-free six-joint arm makes the solver tests independent of ROS and assets.
-std::string test_robot() {
-  std::ostringstream xml;
-  xml << "<robot name='test'><link name='base'/>";
-  const char *axes[] = {"0 0 1", "0 1 0", "0 1 0", "1 0 0", "0 1 0", "1 0 0"};
-  const char *offsets[] = {"0 0 0.2", "0 0 0.1", "0.4 0 0", "0.3 0 0", "0.1 0 0", "0.1 0 0"};
-  for (int i = 0; i < 6; ++i) {
-    xml << "<link name='link" << i << "'/><joint name='joint" << i << "' type='revolute'>"
-        << "<parent link='" << (i == 0 ? "base" : "link" + std::to_string(i - 1)) << "'/>"
-        << "<child link='link" << i << "'/><origin xyz='" << offsets[i] << "'/>"
-        << "<axis xyz='" << axes[i]
-        << "'/><limit lower='-2.9' upper='2.9' effort='100' velocity='1'/></joint>";
-  }
-  return xml.str() + "</robot>";
-}
-Eigen::VectorXd seed() {
-  Eigen::VectorXd q(6);
-  q << 0.2, -0.8, 1.2, 0.4, 0.9, -0.3;
-  return q;
-}
+#include "robot_fixture.hpp"
+
 TEST(Singularity, MatrixFactorMatchesSingularValueBound) {
   Eigen::MatrixXd jac = Eigen::MatrixXd::Identity(6, 6);
   Eigen::Matrix<double, 6, 6> factor =
-      std::sqrt(1.0 - 0.04) * Eigen::Matrix<double, 6, 6>::Identity();
+    std::sqrt(1.0 - 0.04) * Eigen::Matrix<double, 6, 6>::Identity();
   EXPECT_LT(roscon_kinematics::factor_residual(jac, factor, 0.2).norm(), 1e-12);
   jac(5, 5) = 0.0;
   // A negative diagonal cannot equal a diagonal of L L^T.
@@ -79,4 +59,28 @@ TEST(Solver, InvalidInputIsRejected) {
   EXPECT_THROW(roscon_kinematics::solve(robot, target, seed(), settings), std::runtime_error);
   EXPECT_THROW(roscon_kinematics::Robot(test_robot(), "missing", "link5", 0.01),
                std::runtime_error);
+}
+
+TEST(Solver, DirectCandidateValidation) {
+  using namespace roscon_kinematics;
+  Settings settings;
+  Robot robot(test_robot(), "base", "link5", settings.joint_margin);
+  const auto q = seed();
+  auto target = robot.pose(q);
+  auto result = evaluate(robot, target, q, settings);
+  ASSERT_TRUE(result.target_reached);
+  EXPECT_EQ(result.solver_status, -999); // No optimizer was called.
+  EXPECT_EQ(result.joints, q);
+  target.position.x() += 0.1;
+  EXPECT_FALSE(evaluate(robot, target, q, settings).target_reached);
+  target = robot.pose(q);
+  settings.minimum_singular_value = 10.0;
+  EXPECT_FALSE(evaluate(robot, target, q, settings).accepted);
+  settings.minimum_singular_value = 0.05;
+  auto invalid = q;
+  invalid[0] = robot.upper[0] + 0.01;
+  EXPECT_FALSE(evaluate(robot, target, invalid, settings).accepted);
+  invalid[0] = std::numeric_limits<double>::quiet_NaN();
+  EXPECT_FALSE(evaluate(robot, target, invalid, settings).accepted);
+  EXPECT_FALSE(evaluate(robot, target, Eigen::VectorXd::Zero(2), settings).accepted);
 }

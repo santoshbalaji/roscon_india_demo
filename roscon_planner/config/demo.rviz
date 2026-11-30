@@ -41,6 +41,13 @@ Visualization Manager:
       Topic:
         Value: /planner/path_markers
     - Class: rviz_default_plugins/MarkerArray
+      Name: Surface waypoints
+      Enabled: true
+      Topic:
+        Value: /planner/cartesian_waypoints
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/MarkerArray
       Name: Collision environment
       Enabled: true
       Topic:

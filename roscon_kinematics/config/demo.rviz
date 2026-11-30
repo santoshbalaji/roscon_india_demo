@@ -2,61 +2,186 @@ Panels:
   - Class: roscon_rviz_plugins/KinematicsPanel
     Name: Kinematics
   - Class: rviz_common/Displays
+    Help Height: 70
     Name: Displays
-  - Class: rviz_common/Selection
-    Name: Selection
+    Property Tree Widget:
+      Expanded: ~
+      Splitter Ratio: 0.5
+    Tree Height: 171
 Visualization Manager:
   Class: ""
-  Global Options:
-    Fixed Frame: base_link
-    Background Color: 35; 38; 45
-    Frame Rate: 30
   Displays:
-    - Class: rviz_default_plugins/Grid
-      Name: Grid
-      Enabled: true
+    - Alpha: 0.5
       Cell Size: 0.25
-    - Class: rviz_default_plugins/RobotModel
-      Name: Robot
+      Class: rviz_default_plugins/Grid
+      Color: 160; 160; 164
       Enabled: true
+      Line Style:
+        Line Width: 0.029999999329447746
+        Value: Lines
+      Name: Grid
+      Normal Cell Count: 0
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Plane: XY
+      Plane Cell Count: 10
+      Reference Frame: <Fixed Frame>
+      Value: true
+    - Alpha: 1
+      Class: rviz_default_plugins/RobotModel
+      Collision Enabled: false
+      Description File: ""
       Description Source: Topic
       Description Topic:
-        Value: /robot_description
+        Depth: 5
         Durability Policy: Transient Local
+        History Policy: Keep Last
         Reliability Policy: Reliable
+        Value: /robot_description
+      Enabled: true
+      Links:
+        All Links Enabled: true
+        Expand Joint Details: false
+        Expand Link Details: false
+        Expand Tree: false
+        Link Tree Style: Links in Alphabetic Order
+        base:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        base_link:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        flange:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+        link_1:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        link_2:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        link_3:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        link_4:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        link_5:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        link_6:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+          Value: true
+        tool0:
+          Alpha: 1
+          Show Axes: false
+          Show Trail: false
+      Mass Properties:
+        Inertia: false
+        Mass: false
+      Name: Robot
+      TF Prefix: ""
+      Update Interval: 0
+      Value: true
       Visual Enabled: true
-      Collision Enabled: false
     - Class: rviz_default_plugins/InteractiveMarkers
-      Name: Target pose
+      Enable Transparency: true
       Enabled: true
       Interactive Markers Namespace: /ik_target
-      Show Descriptions: false
+      Name: Target pose
       Show Axes: false
+      Show Descriptions: false
       Show Visual Aids: true
-      Enable Transparency: true
+      Value: true
     - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
       Name: IK diagnostics
-      Enabled: true
+      Namespaces:
+        ik: true
       Topic:
-        Value: /ik_markers
-    - Class: rviz_default_plugins/MarkerArray
-      Name: Collision environment
-      Enabled: true
-      Topic:
-        Value: /ik_environment
-        Durability Policy: Transient Local
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
         Reliability Policy: Reliable
+        Value: /ik_markers
+      Value: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Collision environment
+      Namespaces:
+        ik_environment: true
+      Topic:
+        Depth: 5
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /ik_environment
+      Value: true
+  Enabled: true
+  Global Options:
+    Background Color: 35; 38; 45
+    Fixed Frame: base_link
+    Frame Rate: 30
+  Name: root
   Tools:
     - Class: rviz_default_plugins/Interact
+      Hide Inactive Objects: true
     - Class: rviz_default_plugins/MoveCamera
     - Class: rviz_default_plugins/Select
+  Transformation:
+    Current:
+      Class: rviz_default_plugins/TF
+  Value: true
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 3.8
-      Pitch: 0.4
-      Yaw: -2.3
-      Focal Point: {X: 0.3, Y: 0.0, Z: 0.65}
+      Distance: 3.799999952316284
+      Enable Stereo Rendering:
+        Stereo Eye Separation: 0.05999999865889549
+        Stereo Focal Distance: 1
+        Swap Stereo Eyes: false
+        Value: false
+      Focal Point:
+        X: 0.30000001192092896
+        Y: 0
+        Z: 0.6499999761581421
+      Focal Shape Fixed Size: true
+      Focal Shape Size: 0.05000000074505806
+      Invert Z Axis: false
+      Name: Current View
+      Near Clip Distance: 0.009999999776482582
+      Pitch: 0.4000000059604645
+      Target Frame: <Fixed Frame>
+      Value: Orbit (rviz_default_plugins)
+      Yaw: -2.299999952316284
+    Saved: ~
 Window Geometry:
-  Width: 1400
-  Height: 900
+  Displays:
+    collapsed: false
+  Height: 1043
+  Hide Left Dock: false
+  Hide Right Dock: false
+  Kinematics:
+    collapsed: false
+  QMainWindow State: 000000ff00000000fd00000001000000000000018e000003b5fc0200000002fb00000014004b0069006e0065006d00610074006900630073010000003f0000027e0000008600fffffffb000000100044006900730070006c00610079007301000002c300000131000000cc00ffffff000005b2000003b500000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  Width: 1862
+  X: 2106
+  Y: 36

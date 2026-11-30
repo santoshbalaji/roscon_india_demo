@@ -10,6 +10,7 @@ find_package(pluginlib REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(visualization_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(roscon_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
@@ -25,8 +26,9 @@ add_library(kinematics_panel SHARED
 ament_target_dependencies(kinematics_panel rclcpp rviz_common pluginlib sensor_msgs geometry_msgs std_msgs std_srvs urdf tf2 roscon_msgs)
 add_library(planner_panel SHARED
   src/planner_panel.cpp
+  src/planner_waypoints.cpp
   include/roscon_rviz_plugins/planner_panel.hpp)
-ament_target_dependencies(planner_panel rclcpp rviz_common pluginlib tf2 roscon_msgs sensor_msgs geometry_msgs std_msgs std_srvs)
+ament_target_dependencies(planner_panel visualization_msgs rclcpp rviz_common pluginlib tf2 roscon_msgs sensor_msgs geometry_msgs std_msgs std_srvs)
 # Shared Qt/plugin build settings; each panel keeps its own ROS dependencies.
 foreach(panel collision_panel kinematics_panel planner_panel)
   target_include_directories(${panel} PUBLIC

@@ -1,0 +1,10 @@
+# Explicit starting configuration; include every chain joint exactly once.
+sensor_msgs/JointState start
+# Ordered poses in the configured base frame; quaternions are normalized.
+geometry_msgs/PoseArray waypoints
+---
+bool success
+string message
+# Zero-based input waypoint on failure; -1 if not associated with a waypoint, including success.
+int32 failed_waypoint
+trajectory_msgs/JointTrajectory trajectory

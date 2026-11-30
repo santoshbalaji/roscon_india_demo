@@ -1,0 +1,8 @@
+ignore_adjacent_links: true
+disabled_self_collisions:
+  - [link_4, link_6]
+objects:
+  - name: enclosing_obstacle
+    type: sphere
+    radius: 10.0
+    position: [0.0, 0.0, 0.0]

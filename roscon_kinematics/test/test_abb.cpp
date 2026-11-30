@@ -22,7 +22,7 @@ TEST(AbbIntegration, ReachesTargetWithInstalledDescription) {
   desired[0] += 0.1;
   desired[2] += 0.1;
   const auto result =
-      roscon_kinematics::solve(robot, robot.pose(desired), initial.joints, settings);
+    roscon_kinematics::solve(robot, robot.pose(desired), initial.joints, settings);
   ASSERT_TRUE(result.accepted) << result.solver_status;
   EXPECT_TRUE(result.target_reached);
   EXPECT_GE(result.minimum_singular_value, settings.minimum_singular_value);
@@ -42,7 +42,7 @@ TEST(AbbIntegration, PredefinedSeedsFindDistinctValidSolutions) {
   const auto seeds = roscon_kinematics::predefined_seeds(robot, current);
   ASSERT_EQ(seeds.size(), 17u);
   std::vector<Eigen::VectorXd> unique;
-  for (const auto &seed : seeds) {
+  for (const auto & seed : seeds) {
     EXPECT_TRUE((seed.array() >= robot.lower.array()).all());
     EXPECT_TRUE((seed.array() <= robot.upper.array()).all());
     const auto result = roscon_kinematics::solve(robot, target, seed, settings);
@@ -50,7 +50,7 @@ TEST(AbbIntegration, PredefinedSeedsFindDistinctValidSolutions) {
       continue;
     }
     bool duplicate = false;
-    for (const auto &previous : unique) {
+    for (const auto & previous : unique) {
       if (roscon_kinematics::same_configuration(result.joints, previous)) {
         duplicate = true;
       }

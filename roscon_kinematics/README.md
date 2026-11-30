@@ -1,88 +1,111 @@
 # roscon_kinematics
 
-ROS 2 inverse-kinematics demo using **IPOPT** to solve for a robot's position and
-orientation, with interactive visualization in RViz. The default model comes from
-`roscon_description`.
+ROS 2 Jazzy demos for a six-axis arm and the same arm on a linear track (7 DOF).
+Compare **IPOPT** and **MDN + DLS**, with collision checks from `roscon_collision`.
 
-## Demo visualization
+## Methods
 
-![IPOPT kinematics demo in RViz showing the robot, interactive pose target, obstacles, and Kinematics panel](docs/images/ipopt-kinematics.png)
+**IPOPT** uses the current configuration and 16 predefined seeds. A CPU
+interior-point optimizer minimizes pose error and a small posture penalty while
+constraining joint limits and the minimum Jacobian singular value.
 
-Use RViz's **Interact** tool to drag or rotate the target; release it to run IK.
-Alternatively, enter a pose in the **Kinematics → Cartesian** tab and select
-**Solve pose**. The panel shows position/orientation errors and the minimum
-singular value. **Find alternatives for current target** searches multiple seeds;
-select a result and choose **Preview selected solution** to display it.
+![IPOPT search pipeline](docs/images/ipopt-method.png)
 
-## IPOPT algorithm
+**MDN + DLS** uses a trained mixture-density network to propose 24 joint
+configurations. Accurate proposals pass directly; others receive bounded CPU
+damped least-squares correction. This method never calls IPOPT. Neural inference
+uses CUDA by default, with explicit CPU mode available.
 
-IPOPT is a local, interior-point optimizer for constrained nonlinear problems.
-This package minimizes position error, orientation error, and a small posture
-penalty that favors staying near the starting configuration. KDL computes forward
-kinematics and the robot Jacobian from the URDF.
+![MDN inference and correction pipeline](docs/images/mdn-method.png)
 
-The optimization enforces joint limits with a margin and a minimum singular value
-of the scaled Jacobian to avoid singular configurations. It uses finite-difference
-derivatives and IPOPT's limited-memory Hessian approximation. Joint bounds and
-the singularity margin are independently checked before accepting a solution;
-reaching the target also requires the configured pose tolerances.
+Both methods validate pose accuracy, joint limits and singularity, remove duplicate
+configurations, and check self/environment collisions using **FCL**, **spheres**, or
+**SDF**. Searches stop at three distinct valid solutions or exhausted candidates.
+MDN can propose solutions for unseen poses, but neither method guarantees success
+or every IK branch. These demos preview configurations, not collision-checked motion.
 
-IPOPT can converge to different solutions from different seeds, and a feasible
-result may only approximate the target. Collision checks filter the alternative
-solutions; single-pose solves check kinematic constraints only. This demo displays
-configurations and does not plan or validate motion between them.
+## Dependencies and build
 
-## Dependencies
+Use Ubuntu 24.04 and ROS 2 Jazzy. Dependencies include IPOPT, Eigen, KDL,
+yaml-cpp, FCL/Assimp, RViz2, robot_state_publisher, Xacro and interactive_markers.
+Workspace packages: `roscon_description`, `roscon_collision`, `roscon_msgs`, and
+`roscon_rviz_plugins`. The default GPU build also requires a CUDA toolkit and
+compatible NVIDIA driver. FCL, IPOPT and DLS run on CPU.
 
-Use **Ubuntu 24.04 with ROS 2 Jazzy**. Required components include:
-
-- **IPOPT**, **Eigen**, and **Orocos KDL / kdl_parser** for optimization and kinematics.
-- **RViz2**, **robot_state_publisher**, **URDF/Xacro**, and **interactive_markers** for visualization.
-- **FCL**, **Assimp**, and **yaml-cpp** for the shared collision library.
-- Workspace packages: `roscon_description`, `roscon_collision`, `roscon_msgs`, and
-  `roscon_rviz_plugins`.
-
-Install build tools and resolve package dependencies from the workspace root
-(after initializing rosdep if needed):
+From the workspace root, with rosdep initialized:
 
 ```bash
-cd ~/event_ws/roscon_ws
 source /opt/ros/jazzy/setup.bash
-sudo apt-get update
-sudo apt-get install build-essential pkg-config python3-colcon-common-extensions python3-rosdep
+sudo apt-get install build-essential pkg-config python3-colcon-common-extensions python3-rosdep python3-venv
 rosdep update
 rosdep install --from-paths src --ignore-src -r -y
-```
-
-The default build uses system IPOPT (`coinor-libipopt-dev`). CUDA is optional for
-the shared collision package.
-
-## Build and launch
-
-```bash
-cd ~/event_ws/roscon_ws
-source /opt/ros/jazzy/setup.bash
 colcon build --packages-up-to roscon_kinematics --cmake-args -DCMAKE_BUILD_TYPE=Release
 source install/setup.bash
-ros2 launch roscon_kinematics demo.launch.py
 ```
 
-For a CPU-only build, add `-DROSCON_ENABLE_CUDA=OFF` to the CMake arguments.
-For a custom IPOPT installation, add `-DIPOPT_PREFIX=/absolute/path/to/ipopt`.
+For a CPU-only build, append `-DROSCON_ENABLE_CUDA=OFF` to the build command.
+See [GPU setup](docs/gpu_pipeline.md) for CUDA details and device troubleshooting.
 
-Solver weights, tolerances, joint margins, and startup joints are in
-[`config/solver.yaml`](config/solver.yaml); obstacles are in
-[`config/environment.yaml`](config/environment.yaml). Override these at launch:
+## Launch and use
+
+Run one demo at a time:
 
 ```bash
-ros2 launch roscon_kinematics demo.launch.py \
-  parameters:=/absolute/path/solver.yaml \
-  environment_file:=/absolute/path/environment.yaml
+ros2 launch roscon_kinematics demo.launch.py        # 6 DOF arm
+# Or:
+ros2 launch roscon_kinematics track_demo.launch.py  # 7 DOF arm on track
 ```
 
-Use `rviz:=false` to run without the GUI. Run this demo separately from the
-collision demo so they do not publish competing robot joint states.
+For CPU mode, append `mdn_device:=cpu collision_device:=cpu` to either launch.
+Both demos start at zero. In **Kinematics → Cartesian**, enter a target or move
+the marker, select a method and collision backend, then click **Find solutions**.
+Select a result and click **Preview**. Moving the marker does not move the robot.
+Diagnostics remain visible below the tabs.
 
-## License
+![Kinematics demo in RViz](docs/images/ipopt-kinematics.png)
 
-Licensed under the [Apache License 2.0](LICENSE).
+Edit [solver.yaml](config/solver.yaml) for tolerances and the solution limit, or
+[environment.yaml](config/environment.yaml) for obstacles. The track uses a
+separate compatible MDN checkpoint. Bundled checkpoints allow inference without
+installing Python training dependencies.
+
+## MDN training
+
+![MDN data generation, training and reload pipeline](docs/images/mdn-training.png)
+
+For GPU training, create the isolated Python environment from the workspace root:
+
+```bash
+python3 -m venv --system-site-packages .venv-gpu
+source .venv-gpu/bin/activate
+python -m pip install -r src/roscon_india_demo/roscon_kinematics/requirements-gpu.txt
+ros2 launch roscon_kinematics track_demo.launch.py
+```
+
+The requirements use CuPy with CUDA 13 runtime wheels; see [GPU setup](docs/gpu_pipeline.md)
+for compatibility. Explicit CPU training uses NumPy and PyYAML instead of CuPy.
+The launch's `mdn_device` selects both training and inference devices.
+
+Open **Training → Train MDN model**. A separate process samples 40,000 bounded
+joint configurations, computes FK on CPU, then trains an 8-component, 96-hidden-unit
+MDN for 80 epochs. Training uses a 90/10 split, negative log likelihood and Adam
+on CUDA (or explicit CPU). The best validation checkpoint is exported as JSON,
+checked against the active robot, and loaded without moving it. Density loss does
+not measure IK accuracy; runtime validation remains necessary.
+
+The previous model remains usable during training and on failure. Models and
+`training.log` are stored under `~/.ros/roscon_kinematics/arm/` or `track/` and reused
+on the next launch. Override `training_samples`, `training_epochs`, or
+`training_python` through launch arguments.
+
+## Code layout
+
+- `src/common/`: robot FK, Jacobian, acceptance checks and duplicate detection.
+- `src/ipopt/`: IPOPT optimization and predefined seeds (`ik_solver` library).
+- `src/mdn/`: learned proposals, CUDA inference and DLS correction (`mdn_solver` library).
+- `src/node.cpp`: method selection, collision filtering, ROS commands and results.
+- `src/training/` and `scripts/`: dataset generation, training and ROS training service.
+
+The solver libraries depend on common robot math, not each other. See the
+[learned IK guide](docs/learned_ik.md) for training details and measured limitations.
+Licensed under [Apache 2.0](LICENSE).

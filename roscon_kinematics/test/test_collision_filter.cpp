@@ -1,11 +1,13 @@
 #include "roscon_collision/scene_checker.hpp"
 #include "roscon_kinematics/multi_seed.hpp"
 #include "roscon_kinematics/solver.hpp"
+#include <cstdlib>
 #include <fstream>
 #include <filesystem>
 #include <gtest/gtest.h>
 
-const std::string simple_robot = R"(
+const std::string simple_robot =
+  R"(
 <robot name="collision_test">
   <link name="base"><collision><geometry><sphere radius="0.1"/></geometry></collision></link>
   <link name="pivot"/>
@@ -41,7 +43,8 @@ TEST(CollisionFilter, EnvironmentCollisionAndVisibleGeometry) {
 }
 
 TEST(CollisionFilter, AdjacentLinksFollowEnvironmentSetting) {
-  const std::string robot = R"(
+  const std::string robot =
+    R"(
 <robot name="adjacent_test">
   <link name="base"><collision><geometry><sphere radius="0.1"/></geometry></collision></link>
   <link name="tip"><collision><geometry><sphere radius="0.1"/></geometry></collision></link>
@@ -74,23 +77,41 @@ TEST(CollisionFilter, AbbStartupHasCollisionFreeCandidates) {
   const auto target = robot.pose(current);
   size_t free = 0;
   size_t rejected = 0;
-  for (const auto &seed : roscon_kinematics::predefined_seeds(robot, current)) {
+  for (const auto & seed : roscon_kinematics::predefined_seeds(robot, current)) {
     const auto result = roscon_kinematics::solve(robot, target, seed, settings);
     if (!result.accepted || !result.target_reached) {
       continue;
     }
     const std::vector<double> positions(result.joints.data(),
-                                        result.joints.data() + result.joints.size());
+      result.joints.data() + result.joints.size());
     const auto report = checker.check(robot.names, positions);
     if (report.collision_free()) {
       ++free;
     } else {
       ++rejected;
-      for (const auto &pair : report.pairs) {
+      for (const auto & pair : report.pairs) {
         std::cout << pair << "\n";
       }
     }
   }
   std::cout << "ABB candidates: " << free << " free, " << rejected << " rejected\n";
   EXPECT_GT(free, 0u);
+}
+
+TEST(CollisionFilter, CudaMatchesSharedCpuGeometry)
+{
+  if (!std::getenv("ROSCON_TEST_CUDA")) {GTEST_SKIP() << "Set ROSCON_TEST_CUDA=1 to exercise CUDA";}
+  for (const auto scene : {EMPTY_SCENE, BLOCKED_SCENE}) {
+    roscon_collision::SceneChecker cpu(simple_robot, scene, 0.06, "cpu");
+    roscon_collision::SceneChecker gpu(simple_robot, scene, 0.06, "cuda");
+    for (const std::string backend : {"fcl", "spheres", "sdf"}) {
+      for (double angle : {0.0, 0.5, 1.5707963267948966, 3.141592653589793}) {
+        const auto expected = cpu.check({"angle"}, {angle}, backend);
+        const auto actual = gpu.check({"angle"}, {angle}, backend);
+        EXPECT_EQ(actual.self_collision, expected.self_collision) << backend;
+        EXPECT_EQ(actual.environment_collision, expected.environment_collision) << backend;
+        EXPECT_EQ(actual.pairs, expected.pairs) << backend;
+      }
+    }
+  }
 }

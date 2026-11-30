@@ -1,10 +1,39 @@
 # ROSCon motion planner
 
 `roscon_planner` provides a standalone ROS 2 Jazzy demo for the existing ABB
-IRB1300 URDF. It offers **OMPL RRTConnect, RRTstar, or PRM**, followed by optional **STOMP or
+IRB1300 URDF. Its **Point to Point** planner uses sampling-based **OMPL RRTConnect, RRTstar, or PRM**, followed by optional **STOMP or
 CHOMP-style covariant refinement**,
 with runtime-selectable FCL, sphere, or SDF collision checks. The existing IPOPT
 solver provides collision-free joint-space goals for a full Cartesian target.
+
+The panel has separate **Point to Point** and **Surface** tabs, each with its own
+pose editor and Plan button. Draft poses are preserved when switching tabs.
+Collision selection, validation, playback, and reset are shared; Play applies to
+the stored path from the active tab.
+
+## Surface planning
+
+The **Surface planner** follows an ordered list of position/orientation
+waypoints using the IPOPT solver from `roscon_kinematics`. It carries the previous
+IK solution forward as the seed, subdivides difficult segments, rejects large
+joint jumps, and produces a collision-checked, timed joint trajectory. Its
+conservative C2 timing stops at each sampled IK configuration.
+
+Launch `ros2 launch roscon_planner demo.launch.py` and open the **Surface** tab in the Motion planning panel:
+
+1. Enter XYZ and roll/pitch/yaw, or drag the RViz target, then **Add pose**.
+2. Repeat for each waypoint. Select a row to **Update selected**, **Remove**, or
+   **Move up/down**. The list order is the traversal order.
+3. Press **Plan surface path**, then **Play / resume**. Use **Pause** to stop
+   the preview and **Reset to demo start** to start over.
+
+Numbered RGB axes show requested poses, the cyan line connects them, and the green
+line shows the validated tool path. Planning starts from the displayed joints and
+uses the selected collision backend. Sampling-planner and optimizer controls are in the separate **Point to Point** tab. Editing the waypoint list requires planning again before playback.
+
+For scripts without RViz, `ros2 launch roscon_planner cartesian.launch.py` starts
+the standalone service. See the [Surface planner guide](docs/cartesian_planner.md)
+for both interfaces, the request example, and timing behavior.
 
 ## Build and launch
 
@@ -36,18 +65,18 @@ Run this launch **instead of** the IK or collision demo launch. It owns
 `/joint_states` and starts one robot state publisher. Concurrent demos would
 publish conflicting robot configurations.
 
-## RViz workflow
+## Point to Point workflow
 
-1. In **Motion planning**, press **Load demo target**, or edit XYZ (metres) and
+1. In **Motion planning → Point to Point**, press **Load demo target**, or edit XYZ (metres) and
    roll/pitch/yaw (degrees). You can also use RViz's **Interact** tool to drag or
    rotate the always-visible target handles. Mouse release updates the target
    and clears the previous path; it does not move the robot.
-2. Choose **fcl**, **spheres**, or **sdf**. Select an **OMPL planner** and an
+2. Choose **fcl**, **spheres**, or **sdf**. Open the **Point to Point** tab and select a **Sampling planner** and an
    **Optimizer** from the two dropdowns. Defaults are RRTConnect + STOMP.
    Choose **None (OMPL only)** to compare the unrefined result. Each Plan request
    uses the currently selected pair; changing these selections does not modify
    a path that was already generated.
-3. Press **Plan**. Planning uses the displayed joints as its start and leaves the
+3. Press **Plan point to point**. Planning uses the displayed joints as its start and leaves the
    robot there. The panel reports the result. A green line shows the planned
    end-effector path; the full joint trajectory is published separately.
 4. Press **Validate stored path** to run the segment checks again. The result

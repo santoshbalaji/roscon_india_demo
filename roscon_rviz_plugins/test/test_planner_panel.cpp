@@ -3,6 +3,7 @@
 #include <QScrollArea>
 #include <gtest/gtest.h>
 #include <thread>
+#include <cstdlib>
 
 TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   auto node = std::make_shared<rclcpp::Node>("planner_panel_test");
@@ -21,6 +22,22 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   demo.pose.position.y = 0.2;
   demo_pub->publish(demo);
   int plans = 0, validations = 0, plays = 0, stops = 0, resets = 0;
+  int cartesian_plans = 0;
+  roscon_msgs::srv::PlanCartesian::Request cartesian_request;
+  auto cartesian = node->create_service<roscon_msgs::srv::PlanCartesian>(
+      "/planner/plan_cartesian",
+      [&](roscon_msgs::srv::PlanCartesian::Request::ConstSharedPtr req,
+          roscon_msgs::srv::PlanCartesian::Response::SharedPtr res) {
+        ++cartesian_plans;
+        cartesian_request = *req;
+        res->success = cartesian_plans == 1;
+        res->failed_waypoint = res->success ? -1 : 1;
+        res->message = res->success ? "Cartesian path ready" : "Unreachable waypoint";
+      });
+  visualization_msgs::msg::MarkerArray waypoint_markers;
+  auto markers = node->create_subscription<visualization_msgs::msg::MarkerArray>(
+      "/planner/cartesian_waypoints", rclcpp::QoS(1).transient_local(),
+      [&](visualization_msgs::msg::MarkerArray::ConstSharedPtr message) { waypoint_markers = *message; });
   std::string backend;
   geometry_msgs::msg::PoseStamped received;
   auto plan = node->create_service<roscon_msgs::srv::PlanMotion>(
@@ -110,6 +127,84 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   ASSERT_TRUE(wait([&]() { return stops == 1 && plan_button->isEnabled(); }));
   panel.findChild<QPushButton *>("reset_planner")->click();
   ASSERT_TRUE(wait([&]() { return resets == 1 && plan_button->isEnabled(); }));
+  // Separate tabs retain their editors and route to the appropriate planner.
+  auto *tabs = panel.findChild<QTabWidget *>("planner_tabs");
+  ASSERT_NE(tabs, nullptr);
+  ASSERT_EQ(tabs->count(), 2);
+  EXPECT_EQ(tabs->tabText(0), "Point to Point");
+  EXPECT_EQ(tabs->tabText(1), "Surface");
+  EXPECT_TRUE(tabs->widget(0)->isAncestorOf(algorithms));
+  EXPECT_TRUE(tabs->widget(0)->isAncestorOf(plan_button));
+  const double point_draft = panel.findChild<QDoubleSpinBox *>("target_1")->value();
+  tabs->setCurrentIndex(1);
+  plan_button = panel.findChild<QPushButton *>("plan_surface");
+  demo_button = panel.findChild<QPushButton *>("surface_demo_target");
+  EXPECT_TRUE(tabs->widget(1)->isAncestorOf(plan_button));
+  EXPECT_FALSE(plan_button->isEnabled());
+  EXPECT_FALSE(algorithms->isVisible());
+  auto *list = panel.findChild<QListWidget *>("cartesian_waypoints");
+  auto *add = panel.findChild<QPushButton *>("add_waypoint");
+  panel.findChild<QPushButton *>("surface_copy_current")->click();
+  add->click();
+  demo_button->click();
+  add->click();
+  ASSERT_EQ(list->count(), 2);
+  EXPECT_TRUE(tabs->widget(1)->isAncestorOf(list));
+  const double surface_draft = panel.findChild<QDoubleSpinBox *>("surface_target_1")->value();
+  tabs->setCurrentIndex(0);
+  EXPECT_FALSE(list->isVisible());
+  if (const char *screenshot = std::getenv("PLANNER_PANEL_SCREENSHOT")) {
+    panel.resize(620, 1100);
+    QApplication::processEvents();
+    EXPECT_TRUE(panel.grab().save(QString(screenshot) + ".point.png"));
+  }
+  tabs->setCurrentIndex(1);
+  EXPECT_EQ(list->count(), 2);
+  EXPECT_DOUBLE_EQ(panel.findChild<QDoubleSpinBox *>("surface_target_1")->value(), surface_draft);
+  list->setCurrentRow(0);
+  panel.findChild<QDoubleSpinBox *>("surface_target_0")->setValue(0.45);
+  panel.findChild<QPushButton *>("update_waypoint")->click();
+  panel.findChild<QPushButton *>("waypoint_down")->click();
+  list->setCurrentRow(0);
+  panel.findChild<QPushButton *>("remove_waypoint")->click();
+  ASSERT_EQ(list->count(), 1);
+  demo_button->click();
+  add->click();
+  panel.findChild<QPushButton *>("waypoint_up")->click();
+  ASSERT_TRUE(wait([&]() { return plan_button->isEnabled() && waypoint_markers.markers.size() == 10u; }));
+  // Optional artifact for visual inspection of the populated editor.
+  if (const char *screenshot = std::getenv("PLANNER_PANEL_SCREENSHOT")) {
+    panel.resize(620, 1100);
+    QApplication::processEvents();
+    EXPECT_TRUE(panel.grab().save(screenshot));
+  }
+  EXPECT_EQ(waypoint_markers.markers[0].action, visualization_msgs::msg::Marker::DELETEALL);
+  EXPECT_EQ(waypoint_markers.markers[1].points.size(), 2u);
+  EXPECT_EQ(waypoint_markers.markers[1].header.frame_id, "base_link");
+  plan_button->click();
+  EXPECT_FALSE(add->isEnabled()); // No draft changes while a request is running.
+  ASSERT_TRUE(wait([&]() { return cartesian_plans == 1 && plan_button->isEnabled(); }));
+  EXPECT_TRUE(cartesian_request.start.name.empty());
+  EXPECT_EQ(cartesian_request.waypoints.header.frame_id, "base_link");
+  ASSERT_EQ(cartesian_request.waypoints.poses.size(), 2u);
+  EXPECT_DOUBLE_EQ(cartesian_request.waypoints.poses[0].position.y, 0.2);
+  EXPECT_DOUBLE_EQ(cartesian_request.waypoints.poses[1].position.x, 0.45);
+  EXPECT_DOUBLE_EQ(cartesian_request.waypoints.poses[0].orientation.w, 1.0);
+  EXPECT_TRUE(panel.findChild<QPushButton *>("play_path")->isEnabled());
+  tabs->setCurrentIndex(0);
+  EXPECT_FALSE(panel.findChild<QPushButton *>("play_path")->isEnabled());
+  tabs->setCurrentIndex(1);
+  EXPECT_TRUE(panel.findChild<QPushButton *>("play_path")->isEnabled());
+  plan_button->click();
+  ASSERT_TRUE(wait([&]() { return cartesian_plans == 2 && plan_button->isEnabled(); }));
+  EXPECT_FALSE(panel.findChild<QPushButton *>("play_path")->isEnabled());
+  panel.findChild<QPushButton *>("clear_waypoints")->click();
+  ASSERT_TRUE(wait([&]() { return waypoint_markers.markers.size() == 1u; }));
+  EXPECT_EQ(list->count(), 0);
+  EXPECT_FALSE(plan_button->isEnabled());
+  tabs->setCurrentIndex(0);
+  EXPECT_TRUE(algorithms->isVisible());
+  EXPECT_DOUBLE_EQ(panel.findChild<QDoubleSpinBox *>("target_1")->value(), point_draft);
   EXPECT_EQ(node->count_publishers("/joint_states"), 0u);
   EXPECT_NE(panel.findChild<QScrollArea *>("planner_scroll"), nullptr);
 }

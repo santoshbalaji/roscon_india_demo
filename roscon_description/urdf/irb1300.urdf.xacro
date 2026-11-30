@@ -1,6 +1,6 @@
-<?xml version="1.0"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <!-- SPDX-License-Identifier: Apache-2.0; upstream attribution: ../NOTICE.md -->
-<robot name="abb_irb1300_7_140" xmlns:xacro="http://www.ros.org/wiki/xacro">
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="abb_irb1300_7_140">
   <xacro:include filename="irb1300_macro.xacro"/>
   <xacro:abb_irb1300_7_140 prefix=""/>
 </robot>

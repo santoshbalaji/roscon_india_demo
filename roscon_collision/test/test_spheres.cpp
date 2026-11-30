@@ -16,7 +16,7 @@ TEST(SphereModel, CoversBoxAndPreservesSphere) {
     for (double y : {-0.4, 0.0, 0.4}) {
       for (double z : {-0.25, 0.0, 0.25}) {
         bool covered = false;
-        for (const Sphere &sphere : spheres) {
+        for (const Sphere & sphere : spheres) {
           const double distance = std::hypot(x - sphere.x, y - sphere.y, z - sphere.z);
           if (distance <= sphere.radius + 1e-12) {
             covered = true;
@@ -38,17 +38,17 @@ TEST(SphereModel, CoversBoxAndPreservesSphere) {
 TEST(GpuSpheres, MatchesReferenceAcrossPosesAndBoundaries) {
   try {
     roscon_collision::GpuSpheres::deviceName();
-  } catch (const std::exception &exception) {
+  } catch (const std::exception & exception) {
     GTEST_SKIP() << exception.what();
   }
   // Tangency, overlap, separation, and containment, followed by random pairs.
   std::vector<Sphere> spheres = {
-      {0, 0, 0, 1, 0}, {2, 0, 0, 1, 0}, {1.9, 0, 0, 1, 0}, {2.1, 0, 0, 1, 0}, {0, 0, 0, 0.2, 0}};
+    {0, 0, 0, 1, 0}, {2, 0, 0, 1, 0}, {1.9, 0, 0, 1, 0}, {2.1, 0, 0, 1, 0}, {0, 0, 0, 0.2, 0}};
   std::mt19937 generator(42);
   std::uniform_real_distribution<double> position(-3.0, 3.0);
   for (int index = 0; index < 80; ++index) {
     spheres.push_back(
-        {position(generator), position(generator), position(generator), 0.25, index % 2});
+      {position(generator), position(generator), position(generator), 0.25, index % 2});
   }
   std::vector<SpherePair> pairs;
   for (int first = 0; first < static_cast<int>(spheres.size()); ++first) {
@@ -64,7 +64,7 @@ TEST(GpuSpheres, MatchesReferenceAcrossPosesAndBoundaries) {
     second.translation() = Eigen::Vector3d(pose * 0.1, -0.5, 0.25);
     second.linear() = Eigen::AngleAxisd(pose * 0.2, Eigen::Vector3d::UnitZ()).toRotationMatrix();
     const std::vector<SphereTransform> transforms = {roscon_collision::makeSphereTransform(first),
-                                                     roscon_collision::makeSphereTransform(second)};
+      roscon_collision::makeSphereTransform(second)};
     const SphereResults actual = gpu.check(transforms);
     const SphereResults expected = roscon_collision::checkSpheresOnCpu(spheres, pairs, transforms);
     EXPECT_EQ(actual.collisions, expected.collisions);
@@ -81,5 +81,5 @@ TEST(GpuSpheres, MatchesReferenceAcrossPosesAndBoundaries) {
   // Zero candidate pairs must still transform spheres without an invalid kernel launch.
   gpu.initialize({spheres[0]}, {}, 1);
   EXPECT_TRUE(gpu.check({roscon_collision::makeSphereTransform(fcl::Transform3d::Identity())})
-                  .collisions.empty());
+    .collisions.empty());
 }

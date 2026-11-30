@@ -16,7 +16,7 @@
 </library>
 <library path="planner_panel">
   <class name="roscon_rviz_plugins/PlannerPanel" type="roscon_rviz_plugins::PlannerPanel" base_class_type="rviz_common::Panel">
-    <description>Pose targets, selectable collision checkers, hybrid planning, validation and playback.</description>
+    <description>Point to Point and Surface planning tabs, collision checks, validation and playback.</description>
   </class>
 </library>
 

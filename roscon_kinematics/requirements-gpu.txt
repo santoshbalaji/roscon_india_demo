@@ -1,0 +1,5 @@
+# GPU training environment tested on the RTX 5080. CUDA runtime wheels are isolated here.
+cupy-cuda13x[ctk]==14.2.0
+numpy==2.5.5
+scipy==1.18.1
+PyYAML>=6.0

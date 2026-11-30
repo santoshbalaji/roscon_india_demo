@@ -4,19 +4,22 @@
 #include "roscon_collision/sphere_types.hpp"
 #include <string>
 
-namespace roscon_collision {
+namespace roscon_collision
+{
 // Owns the device buffers. Geometry and candidate pairs are uploaded once.
-class GpuSpheres {
+class GpuSpheres
+{
 public:
   GpuSpheres() = default;
   ~GpuSpheres();
   GpuSpheres(const GpuSpheres &) = delete;
-  GpuSpheres &operator=(const GpuSpheres &) = delete;
+  GpuSpheres & operator=(const GpuSpheres &) = delete;
 
   static std::string deviceName();
-  void initialize(const std::vector<Sphere> &spheres, const std::vector<SpherePair> &pairs,
-                  int body_count);
-  SphereResults check(const std::vector<SphereTransform> &transforms);
+  void initialize(
+    const std::vector<Sphere> & spheres, const std::vector<SpherePair> & pairs,
+    int body_count);
+  SphereResults check(const std::vector<SphereTransform> & transforms);
 
 private:
   void release();

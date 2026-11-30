@@ -1,6 +1,6 @@
-<?xml version="1.0"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <!-- SPDX-License-Identifier: Apache-2.0; upstream attribution: ../NOTICE.md -->
-<robot name="abb_irb1300_welding" xmlns:xacro="http://www.ros.org/wiki/xacro">
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="abb_irb1300_welding">
   <xacro:arg name="gazebo" default="true"/>
   <xacro:arg name="simple_collision" default="true"/>
   <xacro:arg name="arm" default="left_arm"/>
@@ -9,47 +9,83 @@
   <xacro:include filename="irb1300_macro.xacro"/>
   <xacro:abb_irb1300_7_140 prefix="" simple_collision="$(arg simple_collision)"/>
   <xacro:if value="$(arg gazebo)">
-  <link name="world"/>
-  <joint name="mount" type="fixed"><parent link="world"/><child link="base_link"/></joint>
+    <link name="world"/>
+    <joint name="mount" type="fixed">
+      <parent link="world"/>
+      <child link="base_link"/>
+    </joint>
   </xacro:if>
-
   <!-- A straight 180 mm torch along tool0 +Z. TCP is the end of the nozzle. -->
   <link name="torch">
-    <inertial><origin xyz="0 0 0.09"/><mass value="0.5"/>
+    <inertial>
+      <origin xyz="0 0 0.09"/>
+      <mass value="0.5"/>
       <inertia ixx="0.002" iyy="0.002" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
     </inertial>
     <!-- Start at the flange face, 15 mm beyond the tool0 frame origin. -->
-    <visual><origin xyz="0 0 0.0725"/><geometry><cylinder radius="0.022" length="0.115"/></geometry>
-      <material name="torch_black"><color rgba="0.12 0.12 0.12 1"/></material>
+    <visual>
+      <origin xyz="0 0 0.0725"/>
+      <geometry>
+        <cylinder radius="0.022" length="0.115"/>
+      </geometry>
+      <material name="torch_black">
+        <color rgba="0.12 0.12 0.12 1"/>
+      </material>
     </visual>
-    <visual><origin xyz="0 0 0.155"/><geometry><cylinder radius="0.009" length="0.05"/></geometry>
-      <material name="copper"><color rgba="0.8 0.45 0.2 1"/></material>
+    <visual>
+      <origin xyz="0 0 0.155"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.05"/>
+      </geometry>
+      <material name="copper">
+        <color rgba="0.8 0.45 0.2 1"/>
+      </material>
     </visual>
-    <collision><origin xyz="0 0 0.0975"/><geometry><cylinder radius="0.022" length="0.165"/></geometry></collision>
+    <collision>
+      <origin xyz="0 0 0.0975"/>
+      <geometry>
+        <cylinder radius="0.022" length="0.165"/>
+      </geometry>
+    </collision>
   </link>
-  <joint name="tool0-torch" type="fixed"><parent link="tool0"/><child link="torch"/></joint>
+  <joint name="tool0-torch" type="fixed">
+    <parent link="tool0"/>
+    <child link="torch"/>
+  </joint>
   <link name="tcp"/>
-  <joint name="torch-tcp" type="fixed"><origin xyz="0 0 0.18"/><parent link="torch"/><child link="tcp"/></joint>
-
+  <joint name="torch-tcp" type="fixed">
+    <origin xyz="0 0 0.18"/>
+    <parent link="torch"/>
+    <child link="tcp"/>
+  </joint>
   <xacro:if value="$(arg gazebo)">
-  <xacro:macro name="position_controller" params="index">
+    <xacro:macro name="position_controller" params="index">
+      <gazebo>
+        <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+          <joint_name>joint_${index}</joint_name>
+          <topic>/$(arg arm)/joint_${index}/command</topic>
+          <use_velocity_commands>true</use_velocity_commands>
+          <cmd_max>0.5</cmd_max>
+          <initial_position>${home[index-1]}</initial_position>
+        </plugin>
+      </gazebo>
+    </xacro:macro>
+    <xacro:position_controller index="${1}"/>
+    <xacro:position_controller index="${2}"/>
+    <xacro:position_controller index="${3}"/>
+    <xacro:position_controller index="${4}"/>
+    <xacro:position_controller index="${5}"/>
+    <xacro:position_controller index="${6}"/>
     <gazebo>
-      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
-        <joint_name>joint_${index}</joint_name><topic>/$(arg arm)/joint_${index}/command</topic>
-        <use_velocity_commands>true</use_velocity_commands><cmd_max>0.5</cmd_max>
-        <initial_position>${home[index-1]}</initial_position>
+      <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+        <topic>/$(arg arm)/joint_states</topic>
+        <joint_name>joint_1</joint_name>
+        <joint_name>joint_2</joint_name>
+        <joint_name>joint_3</joint_name>
+        <joint_name>joint_4</joint_name>
+        <joint_name>joint_5</joint_name>
+        <joint_name>joint_6</joint_name>
       </plugin>
     </gazebo>
-  </xacro:macro>
-  <xacro:position_controller index="${1}"/><xacro:position_controller index="${2}"/>
-  <xacro:position_controller index="${3}"/><xacro:position_controller index="${4}"/>
-  <xacro:position_controller index="${5}"/><xacro:position_controller index="${6}"/>
-  <gazebo>
-    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
-      <topic>/$(arg arm)/joint_states</topic>
-      <joint_name>joint_1</joint_name><joint_name>joint_2</joint_name><joint_name>joint_3</joint_name>
-      <joint_name>joint_4</joint_name><joint_name>joint_5</joint_name><joint_name>joint_6</joint_name>
-    </plugin>
-  </gazebo>
   </xacro:if>
 </robot>

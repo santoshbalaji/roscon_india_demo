@@ -1,3 +1,1 @@
 prepend-non-duplicate;LD_LIBRARY_PATH;@IPOPT_PREFIX@/lib
-prepend-non-duplicate;LD_LIBRARY_PATH;@IPOPT_PREFIX@/lib/x86_64-linux-gnu
-prepend-non-duplicate;PKG_CONFIG_PATH;@IPOPT_PREFIX@/lib/pkgconfig

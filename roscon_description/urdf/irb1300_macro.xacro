@@ -1,8 +1,7 @@
-<?xml version="1.0"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <!-- SPDX-License-Identifier: Apache-2.0; upstream attribution: ../NOTICE.md -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
   <!-- Adapted from cmu-mfi/abb_omnicore_ros2; see NOTICE.md. -->
-
   <xacro:macro name="abb_irb1300_7_140" params="prefix simple_collision:=false">
     <!-- link list -->
     <link name="${prefix}base_link">
@@ -12,19 +11,30 @@
         <origin xyz="0 0 0.12"/>
         <inertia ixx="0.101998" ixy="0.000495482" ixz="0.000311158" iyy="0.13969" iyz="-0.000245375" izz="0.130433"/>
       </inertial>
-      <xacro:unless value="${simple_collision}"><collision name="collision">
-        <origin xyz="0.43218 0.48436 0.0422"/>
-        <geometry>
-          <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/base_link.stl"/>
-        </geometry>
-      </collision></xacro:unless>
-      <xacro:if value="${simple_collision}"><collision name="collision"><origin xyz="-0.036621 -0.017923 0.127472"/><geometry><box size="0.323066 0.284653 0.254959"/></geometry></collision></xacro:if>
+      <xacro:unless value="${simple_collision}">
+        <collision name="collision">
+          <origin xyz="0.43218 0.48436 0.0422"/>
+          <geometry>
+            <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/base_link.stl"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
+      <xacro:if value="${simple_collision}">
+        <collision name="collision">
+          <origin xyz="-0.036621 -0.017923 0.127472"/>
+          <geometry>
+            <box size="0.323066 0.284653 0.254959"/>
+          </geometry>
+        </collision>
+      </xacro:if>
       <visual name="visual">
         <origin xyz="0.43218 0.48436 0.0422"/>
         <geometry>
           <mesh filename="package://roscon_description/meshes/irb1300_7_140/visual/base_link.stl"/>
         </geometry>
-        <material name="abb_orange"><color rgba="1 0.43 0.04 1"/></material>
+        <material name="abb_orange">
+          <color rgba="1 0.43 0.04 1"/>
+        </material>
       </visual>
     </link>
     <link name="${prefix}link_1">
@@ -34,17 +44,28 @@
         <origin xyz="0.000877 -0.000631 -0.062883"/>
         <inertia ixx="0.11194" ixy="-4.54988e-05" ixz="0.000280961" iyy="0.0915159" iyz="-0.000109905" izz="0.0876456"/>
       </inertial>
-      <xacro:unless value="${simple_collision}"><collision name="collision">
-        <geometry>
-          <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_1.stl"/>
-        </geometry>
-      </collision></xacro:unless>
-      <xacro:if value="${simple_collision}"><collision name="collision"><origin xyz="0.053094 -0.000001 0.190534"/><geometry><box size="0.367292 0.339999 0.377075"/></geometry></collision></xacro:if>
+      <xacro:unless value="${simple_collision}">
+        <collision name="collision">
+          <geometry>
+            <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_1.stl"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
+      <xacro:if value="${simple_collision}">
+        <collision name="collision">
+          <origin xyz="0.053094 -0.000001 0.190534"/>
+          <geometry>
+            <box size="0.367292 0.339999 0.377075"/>
+          </geometry>
+        </collision>
+      </xacro:if>
       <visual name="visual">
         <geometry>
           <mesh filename="package://roscon_description/meshes/irb1300_7_140/visual/link_1.stl"/>
         </geometry>
-        <material name="abb_orange"><color rgba="1 0.43 0.04 1"/></material>
+        <material name="abb_orange">
+          <color rgba="1 0.43 0.04 1"/>
+        </material>
       </visual>
     </link>
     <link name="${prefix}link_2">
@@ -54,17 +75,28 @@
         <origin xyz="-0.000928 -0.000497 0.250051"/>
         <inertia ixx="0.493558" ixy="1.32136e-05" ixz="0.000209024" iyy="0.462939" iyz="-0.00179901" izz="0.0894214"/>
       </inertial>
-      <xacro:unless value="${simple_collision}"><collision name="collision">
-        <geometry>
-          <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_2.stl"/>
-        </geometry>
-      </collision></xacro:unless>
-      <xacro:if value="${simple_collision}"><collision name="collision"><origin xyz="0.000790 0.000369 0.274032"/><geometry><box size="0.182494 0.273336 0.747635"/></geometry></collision></xacro:if>
+      <xacro:unless value="${simple_collision}">
+        <collision name="collision">
+          <geometry>
+            <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_2.stl"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
+      <xacro:if value="${simple_collision}">
+        <collision name="collision">
+          <origin xyz="0.000790 0.000369 0.274032"/>
+          <geometry>
+            <box size="0.182494 0.273336 0.747635"/>
+          </geometry>
+        </collision>
+      </xacro:if>
       <visual name="visual">
         <geometry>
           <mesh filename="package://roscon_description/meshes/irb1300_7_140/visual/link_2.stl"/>
         </geometry>
-        <material name="abb_orange"><color rgba="1 0.43 0.04 1"/></material>
+        <material name="abb_orange">
+          <color rgba="1 0.43 0.04 1"/>
+        </material>
       </visual>
     </link>
     <link name="${prefix}link_3">
@@ -74,17 +106,28 @@
         <origin xyz="0.099588 0.001143 0.032333"/>
         <inertia ixx="0.0252424" ixy="0.000142737" ixz="-0.00565542" iyy="0.0906438" iyz="0.000142213" izz="0.0825079"/>
       </inertial>
-      <xacro:unless value="${simple_collision}"><collision name="collision">
-        <geometry>
-          <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_3.stl"/>
-        </geometry>
-      </collision></xacro:unless>
-      <xacro:if value="${simple_collision}"><collision name="collision"><origin xyz="0.011493 -0.006284 0.002370"/><geometry><box size="0.236014 0.152566 0.198438"/></geometry></collision></xacro:if>
+      <xacro:unless value="${simple_collision}">
+        <collision name="collision">
+          <geometry>
+            <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_3.stl"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
+      <xacro:if value="${simple_collision}">
+        <collision name="collision">
+          <origin xyz="0.011493 -0.006284 0.002370"/>
+          <geometry>
+            <box size="0.236014 0.152566 0.198438"/>
+          </geometry>
+        </collision>
+      </xacro:if>
       <visual name="visual">
         <geometry>
           <mesh filename="package://roscon_description/meshes/irb1300_7_140/visual/link_3.stl"/>
         </geometry>
-        <material name="abb_orange"><color rgba="1 0.43 0.04 1"/></material>
+        <material name="abb_orange">
+          <color rgba="1 0.43 0.04 1"/>
+        </material>
       </visual>
     </link>
     <link name="${prefix}link_4">
@@ -94,17 +137,28 @@
         <origin xyz="0.381678 0.001261 0.005168"/>
         <inertia ixx="0.00573099" ixy="-0.000131119" ixz="0.000380232" iyy="0.0118352" iyz="-2.26565e-05" izz="0.0114428"/>
       </inertial>
-      <xacro:unless value="${simple_collision}"><collision name="collision">
-        <geometry>
-          <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_4.stl"/>
-        </geometry>
-      </collision></xacro:unless>
-      <xacro:if value="${simple_collision}"><collision name="collision"><origin xyz="0.337087 0.000526 0.010512"/><geometry><box size="0.596785 0.127064 0.144733"/></geometry></collision></xacro:if>
+      <xacro:unless value="${simple_collision}">
+        <collision name="collision">
+          <geometry>
+            <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_4.stl"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
+      <xacro:if value="${simple_collision}">
+        <collision name="collision">
+          <origin xyz="0.337087 0.000526 0.010512"/>
+          <geometry>
+            <box size="0.596785 0.127064 0.144733"/>
+          </geometry>
+        </collision>
+      </xacro:if>
       <visual name="visual">
         <geometry>
           <mesh filename="package://roscon_description/meshes/irb1300_7_140/visual/link_4.stl"/>
         </geometry>
-        <material name="abb_orange"><color rgba="1 0.43 0.04 1"/></material>
+        <material name="abb_orange">
+          <color rgba="1 0.43 0.04 1"/>
+        </material>
       </visual>
     </link>
     <link name="${prefix}link_5">
@@ -114,17 +168,28 @@
         <origin xyz="0.011197 -0.001056 0.000109"/>
         <inertia ixx="0.000502815" ixy="-1.03173e-05" ixz="-8.74347e-08" iyy="0.00108856" iyz="2.07657e-07" izz="0.000918873"/>
       </inertial>
-      <xacro:unless value="${simple_collision}"><collision name="collision">
-        <geometry>
-          <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_5.stl"/>
-        </geometry>
-      </collision></xacro:unless>
-      <xacro:if value="${simple_collision}"><collision name="collision"><origin xyz="0.017539 0.000270 -0.000004"/><geometry><box size="0.135305 0.085063 0.099186"/></geometry></collision></xacro:if>
+      <xacro:unless value="${simple_collision}">
+        <collision name="collision">
+          <geometry>
+            <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_5.stl"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
+      <xacro:if value="${simple_collision}">
+        <collision name="collision">
+          <origin xyz="0.017539 0.000270 -0.000004"/>
+          <geometry>
+            <box size="0.135305 0.085063 0.099186"/>
+          </geometry>
+        </collision>
+      </xacro:if>
       <visual name="visual">
         <geometry>
           <mesh filename="package://roscon_description/meshes/irb1300_7_140/visual/link_5.stl"/>
         </geometry>
-        <material name="abb_orange"><color rgba="1 0.43 0.04 1"/></material>
+        <material name="abb_orange">
+          <color rgba="1 0.43 0.04 1"/>
+        </material>
       </visual>
     </link>
     <link name="${prefix}link_6">
@@ -140,23 +205,33 @@
         <origin xyz="-0.00250976 -1.89e-06 0.00010218"/>
         <inertia ixx="1.3517e-06" ixy="-1.21316e-11" ixz="9.18065e-12" iyy="6.89813e-07" iyz="-1.21534e-10" izz="6.90097e-07"/>
       </inertial> -->
-      <xacro:unless value="${simple_collision}"><collision name="collision">
-        <geometry>
-          <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_6.stl"/>
-        </geometry>
-      </collision></xacro:unless>
-      <xacro:if value="${simple_collision}"><collision name="collision"><origin xyz="0.008188 0.000108 -0.000054"/><geometry><box size="0.011760 0.069785 0.069892"/></geometry></collision></xacro:if>
+      <xacro:unless value="${simple_collision}">
+        <collision name="collision">
+          <geometry>
+            <mesh filename="package://roscon_description/meshes/irb1300_7_140/collision/link_6.stl"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
+      <xacro:if value="${simple_collision}">
+        <collision name="collision">
+          <origin xyz="0.008188 0.000108 -0.000054"/>
+          <geometry>
+            <box size="0.011760 0.069785 0.069892"/>
+          </geometry>
+        </collision>
+      </xacro:if>
       <visual name="visual">
         <geometry>
           <mesh filename="package://roscon_description/meshes/irb1300_7_140/visual/link_6.stl"/>
         </geometry>
-        <material name="abb_orange"><color rgba="1 0.43 0.04 1"/></material>
+        <material name="abb_orange">
+          <color rgba="1 0.43 0.04 1"/>
+        </material>
       </visual>
     </link>
     <!-- end of link list -->
-
     <!-- joint list -->
-      <!-- Effort limits below are simulation values, not ABB specifications. -->
+    <!-- Effort limits below are simulation values, not ABB specifications. -->
     <joint type="revolute" name="${prefix}joint_1">
       <origin xyz="0 0 0.25195" rpy="0 0 0"/>
       <axis xyz="0 0 1"/>
@@ -206,15 +281,13 @@
       <dynamics damping="1.0" friction="1.0"/>
     </joint>
     <!-- end of joint list -->
-
     <!-- ROS-Industrial 'base' frame- base_link to ABB World Coordinates transform -->
-    <link name="${prefix}base" />
+    <link name="${prefix}base"/>
     <joint name="${prefix}base_link-base" type="fixed">
       <origin xyz="0 0 0" rpy="0 0 0"/>
       <parent link="${prefix}base_link"/>
       <child link="${prefix}base"/>
     </joint>
-
     <!-- ROS-Industrial 'flange' frame- attachment point for EEF models -->
     <link name="${prefix}flange"/>
     <joint type="fixed" name="${prefix}joint_6-flange">
@@ -222,13 +295,12 @@
       <parent link="${prefix}link_6"/>
       <child link="${prefix}flange"/>
     </joint>
-
     <!-- ROS-Industrial 'tool0' frame- all-zeros tool frame -->
-    <link name="${prefix}tool0" />
+    <link name="${prefix}tool0"/>
     <joint name="${prefix}link_6-tool0" type="fixed">
-      <origin xyz="0 0 0" rpy="0 ${radians(90)} 0" />
-      <parent link="${prefix}flange" />
-      <child link="${prefix}tool0" />
+      <origin xyz="0 0 0" rpy="0 ${radians(90)} 0"/>
+      <parent link="${prefix}flange"/>
+      <child link="${prefix}tool0"/>
     </joint>
   </xacro:macro>
 </robot>

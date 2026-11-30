@@ -1,0 +1,24 @@
+{
+  "cmake.sourceDirectory": "${workspaceFolder}/roscon_kinematics",
+  "cmake.configureOnOpen": false,
+  "C_Cpp.default.compilerPath": "/usr/bin/c++",
+  "C_Cpp.default.cppStandard": "c++17",
+  "C_Cpp.default.cStandard": "c11",
+  "C_Cpp.default.intelliSenseMode": "linux-gcc-x64",
+  "C_Cpp.default.includePath": [
+    "${workspaceFolder}/**",
+    "${workspaceFolder}/../../install/**",
+    "/opt/ros/jazzy/include/**",
+    "/usr/include/eigen3",
+    "/usr/include/coin",
+    "/usr/include/urdfdom",
+    "/usr/include/urdfdom_headers",
+    "/usr/include/x86_64-linux-gnu/qt5/**"
+  ],
+  "C_Cpp.default.defines": [
+    "HAVE_CSTDDEF"
+  ],
+  "cmake.configureSettings": {
+    "CMAKE_EXPORT_COMPILE_COMMANDS": true
+  }
+}

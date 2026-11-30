@@ -6,9 +6,12 @@
 #include <tuple>
 #include <utility>
 
-namespace roscon_collision {
-SdfObject makeSdfObject(const fcl::CollisionGeometryd &geometry, const fcl::Transform3d &world_pose,
-                        std::vector<SdfTriangle> &triangles) {
+namespace roscon_collision
+{
+SdfObject makeSdfObject(
+  const fcl::CollisionGeometryd & geometry, const fcl::Transform3d & world_pose,
+  std::vector<SdfTriangle> & triangles)
+{
   SdfObject object;
   object.world_to_local = makeSphereTransform(world_pose.inverse());
   if (const auto *box = dynamic_cast<const fcl::Boxd *>(&geometry)) {
@@ -41,7 +44,7 @@ SdfObject makeSdfObject(const fcl::CollisionGeometryd &geometry, const fcl::Tran
       int ids[3];
       for (int corner = 0; corner < 3; ++corner) {
         vertices[corner] = mesh->vertices[mesh->tri_indices[index][corner]];
-        const auto &vertex = vertices[corner];
+        const auto & vertex = vertices[corner];
         if (!vertex.allFinite()) {
           throw std::runtime_error("SDF mesh contains non-finite vertices");
         }
@@ -63,10 +66,10 @@ SdfObject makeSdfObject(const fcl::CollisionGeometryd &geometry, const fcl::Tran
         edge_directions[edge] += first < second ? 1 : -1;
       }
       mesh_triangles.push_back({{vertices[0].x(), vertices[0].y(), vertices[0].z()},
-                                {vertices[1].x(), vertices[1].y(), vertices[1].z()},
-                                {vertices[2].x(), vertices[2].y(), vertices[2].z()}});
+          {vertices[1].x(), vertices[1].y(), vertices[1].z()},
+          {vertices[2].x(), vertices[2].y(), vertices[2].z()}});
     }
-    for (const auto &edge : edge_counts) {
+    for (const auto & edge : edge_counts) {
       if (edge.second != 2 || edge_directions.at(edge.first) != 0) {
         throw std::runtime_error(
             "SDF mesh must be watertight and consistently oriented; repair the mesh or use FCL");

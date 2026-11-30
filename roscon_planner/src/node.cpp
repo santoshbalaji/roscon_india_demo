@@ -1,4 +1,4 @@
-#include "roscon_planner/planner.hpp"
+#include "cartesian_messages.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -7,6 +7,7 @@
 #include <iterator>
 #include <rclcpp/rclcpp.hpp>
 #include <roscon_msgs/srv/plan_motion.hpp>
+#include <roscon_msgs/srv/plan_cartesian.hpp>
 #include <roscon_msgs/srv/set_collision_backend.hpp>
 #include <roscon_msgs/srv/validate_trajectory.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
@@ -46,6 +47,15 @@ public:
     const std::string xml((std::istreambuf_iterator<char>(input)),
                           std::istreambuf_iterator<char>());
     planner_ = std::make_unique<Planner>(xml, environment, base_, tip, ik, settings);
+    CartesianSettings cartesian;
+    cartesian.translation_step = declare_parameter("cartesian_translation_step", cartesian.translation_step);
+    cartesian.rotation_step = declare_parameter("cartesian_rotation_step", cartesian.rotation_step);
+    cartesian.max_joint_step = declare_parameter("cartesian_max_joint_step", cartesian.max_joint_step);
+    cartesian.max_velocity = declare_parameter("cartesian_max_velocity", cartesian.max_velocity);
+    cartesian.max_acceleration = declare_parameter("cartesian_max_acceleration", cartesian.max_acceleration);
+    // The existing path validator accepts at most 10,000 states.
+    cartesian.max_output_points = 10000;
+    cartesian_ = std::make_unique<CartesianPlanner>(xml, environment, base_, tip, ik, cartesian);
     const auto initial =
         declare_parameter<std::vector<double>>("initial_joints", {0.0, -0.2, -0.6, -1.0, 1.0, 0.0});
     home_ = Eigen::Map<const Eigen::VectorXd>(initial.data(), initial.size());
@@ -98,7 +108,7 @@ public:
           invalidatePath();
           try {
             setTarget(request->target);
-            status_ = "Planning with " + backend_ + "...";
+            status_ = "Point-to-point planning with " + backend_ + "...";
             publishState();
             const Eigen::Quaterniond orientation(target_.orientation.w, target_.orientation.x,
                                                  target_.orientation.y, target_.orientation.z);
@@ -124,6 +134,43 @@ public:
             response->success = false;
             response->message = error.what();
             status_ = "Planning failed: " + response->message;
+          }
+          publishPath();
+          publishState();
+        });
+    cartesian_service_ = create_service<roscon_msgs::srv::PlanCartesian>(
+        "planner/plan_cartesian",
+        [this](roscon_msgs::srv::PlanCartesian::Request::ConstSharedPtr request,
+               roscon_msgs::srv::PlanCartesian::Response::SharedPtr response) {
+          invalidatePath(); // Pause playback and discard the old plan before solving.
+          response->failed_waypoint = -1;
+          try {
+            // RViz leaves start empty: the backend owns the displayed state.
+            if (!request->start.name.empty() || !request->start.position.empty()) {
+              const auto start = startJoints(request->start, planner_->robot().names);
+              if (!start.allFinite() || !start.isApprox(current_, 1e-6))
+                throw std::runtime_error("Start differs from displayed joints; plan from current pose");
+            }
+            const auto targets = cartesianTargets(request->waypoints, base_, response->failed_waypoint);
+            status_ = "Surface planning with " + backend_ + "...";
+            publishState();
+            const auto result = cartesian_->plan(current_, targets, backend_);
+            response->success = result.success;
+            response->message = result.message;
+            response->failed_waypoint = result.failed_waypoint;
+            response->trajectory = cartesianTrajectory(result, planner_->robot().names, base_);
+            if (result.success) {
+              trajectory_ = response->trajectory;
+              path_ = fromTrajectory(trajectory_);
+              valid_ = true;
+              target_ = request->waypoints.poses.back();
+              publishTarget();
+            }
+            status_ = result.message;
+          } catch (const std::exception &error) {
+            response->success = false;
+            response->message = error.what();
+            status_ = "Surface planning failed: " + response->message;
           }
           publishPath();
           publishState();
@@ -228,7 +275,7 @@ public:
           response->message = "Reset to demo start (visualization only)";
           status_ = response->message;
         });
-    status_ = "Ready. Set a pose or drag the target, then Plan.";
+    status_ = "Ready. Choose Point to Point or Surface in the planning panel.";
     last_tick_ = std::chrono::steady_clock::now();
     timer_ = create_wall_timer(std::chrono::milliseconds(50), [this]() {
       const auto now = std::chrono::steady_clock::now();
@@ -434,6 +481,7 @@ private:
     backend_pub_->publish(backend);
   }
   std::unique_ptr<Planner> planner_;
+  std::unique_ptr<CartesianPlanner> cartesian_;
   std::unique_ptr<interactive_markers::InteractiveMarkerServer> server_;
   std::string base_, backend_, status_;
   Eigen::VectorXd home_, current_;
@@ -449,6 +497,7 @@ private:
   rclcpp::Publisher<trajectory_msgs::msg::JointTrajectory>::SharedPtr trajectory_pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr markers_pub_, environment_pub_;
   rclcpp::Service<roscon_msgs::srv::PlanMotion>::SharedPtr plan_service_;
+  rclcpp::Service<roscon_msgs::srv::PlanCartesian>::SharedPtr cartesian_service_;
   rclcpp::Service<roscon_msgs::srv::SetCollisionBackend>::SharedPtr backend_service_;
   rclcpp::Service<roscon_msgs::srv::ValidateTrajectory>::SharedPtr validate_service_;
   rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr play_service_, stop_service_, reset_service_;
