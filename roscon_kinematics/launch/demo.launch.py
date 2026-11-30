@@ -1,4 +1,4 @@
-"""Launch the ROSCon ABB IRB1300 description, constrained C++ IK, and RViz."""
+"""Launch roscon_description, constrained C++ IK, and RViz."""
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory

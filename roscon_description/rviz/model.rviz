@@ -13,7 +13,7 @@ Visualization Manager:
       Enabled: true
       Cell Size: 0.25
     - Class: rviz_default_plugins/RobotModel
-      Name: ABB IRB1300
+      Name: roscon_description
       Enabled: true
       Description Source: Topic
       Description Topic:

@@ -1,4 +1,4 @@
-# ABB IRB1300 description
+# roscon_description
 
 Shared **ABB IRB1300-7/1.4** model for the collision, planning and welding demos.
 Includes visual/collision meshes and an optional welding torch.

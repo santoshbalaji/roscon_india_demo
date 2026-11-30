@@ -1,4 +1,4 @@
-"""Load the shared ABB description twice and start a synchronized welding demo."""
+"""Load roscon_description twice and start a synchronized welding demo."""
 from pathlib import Path
 import subprocess
 import tempfile

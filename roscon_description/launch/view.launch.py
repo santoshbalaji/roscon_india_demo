@@ -1,4 +1,4 @@
-"""Show the bare IRB1300 at its zero joint pose in RViz."""
+"""Show the roscon_description model at its zero joint pose in RViz."""
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
