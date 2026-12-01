@@ -6,8 +6,6 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(roscon_kinematics REQUIRED)
-find_library(MDN_SOLVER_LIBRARY mdn_solver
-             HINTS "${roscon_kinematics_DIR}/../../../lib" REQUIRED)
 find_package(roscon_collision REQUIRED)
 find_package(roscon_msgs REQUIRED)
 find_package(ompl REQUIRED)
@@ -40,14 +38,16 @@ install(TARGETS dual_planner LIBRARY DESTINATION lib)
 add_executable(collision_benchmark scripts/benchmark/collision_benchmark.cpp)
 target_link_libraries(collision_benchmark planner_common yaml-cpp)
 install(TARGETS collision_benchmark DESTINATION lib/${PROJECT_NAME})
+add_executable(joint_query_benchmark scripts/benchmark/joint_query_benchmark.cpp)
+target_link_libraries(joint_query_benchmark dual_planner yaml-cpp)
+install(TARGETS joint_query_benchmark DESTINATION lib/${PROJECT_NAME})
 add_executable(dual_benchmark scripts/benchmark/dual_benchmark.cpp)
 target_link_libraries(dual_benchmark dual_planner yaml-cpp)
 install(TARGETS dual_benchmark DESTINATION lib/${PROJECT_NAME})
 target_link_libraries(surface_planner PUBLIC planner_common)
 add_executable(planning_node src/planning_node.cpp)
 target_include_directories(planning_node PRIVATE src)
-target_link_libraries(planning_node dual_planner surface_planner point_to_point_planner
-                      ${MDN_SOLVER_LIBRARY})
+target_link_libraries(planning_node dual_planner surface_planner point_to_point_planner)
 ament_target_dependencies(
   planning_node
   rclcpp
@@ -80,21 +80,14 @@ if(BUILD_TESTING)
     ${CMAKE_CURRENT_SOURCE_DIR}/test/make_dual_fixtures.py
     ${roscon_description_DIR}/../urdf/irb1300.urdf ${DUAL_FIXTURES}
     ${CMAKE_CURRENT_SOURCE_DIR}/scripts COMMAND_ERROR_IS_FATAL ANY)
+  ament_add_gtest(test_joint_sampling test/test_joint_sampling.cpp)
+  target_link_libraries(test_joint_sampling point_to_point_planner ompl::ompl)
   ament_add_gtest(test_dual_planner test/test_dual_planner.cpp)
   target_link_libraries(test_dual_planner dual_planner)
   target_compile_definitions(test_dual_planner PRIVATE DUAL_FIXTURES="${DUAL_FIXTURES}")
   ament_add_gtest(test_dual_collision test/test_dual_collision.cpp)
-  target_link_libraries(test_dual_collision planner_common ${MDN_SOLVER_LIBRARY})
-  target_compile_definitions(test_dual_collision PRIVATE DUAL_FIXTURES="${DUAL_FIXTURES}"
-    MDN_MODEL="${roscon_kinematics_DIR}/../models/seed_mdn.json")
-  ament_add_gtest(test_surface_ik test/test_surface_ik.cpp)
-  target_include_directories(test_surface_ik PRIVATE src)
-  target_link_libraries(test_surface_ik surface_planner ${MDN_SOLVER_LIBRARY})
-  ament_target_dependencies(test_surface_ik rclcpp)
-  target_compile_definitions(
-    test_surface_ik
-    PRIVATE ABB_URDF="${roscon_description_DIR}/../urdf/irb1300.urdf"
-            MDN_MODEL="${roscon_kinematics_DIR}/../models/seed_mdn.json")
+  target_link_libraries(test_dual_collision planner_common)
+  target_compile_definitions(test_dual_collision PRIVATE DUAL_FIXTURES="${DUAL_FIXTURES}")
   ament_add_gtest(test_surface test/test_surface.cpp)
   target_link_libraries(test_surface surface_planner)
   target_compile_definitions(
@@ -130,7 +123,6 @@ if(BUILD_TESTING)
     SURFACE_URDF=${roscon_description_DIR}/../urdf/irb1300.urdf
     SURFACE_ENVIRONMENT=${CMAKE_CURRENT_SOURCE_DIR}/config/environment.yaml
     SURFACE_EXAMPLE=${CMAKE_CURRENT_SOURCE_DIR}/config/surface_example.yaml
-    MDN_MODEL=${roscon_kinematics_DIR}/../models/seed_mdn.json
     ROS_DOMAIN_ID=103)
   ament_add_pytest_test(
     surface_preview
@@ -142,7 +134,6 @@ if(BUILD_TESTING)
     PLANNER_URDF=${roscon_description_DIR}/../urdf/irb1300.urdf
     PLANNER_ENVIRONMENT=${CMAKE_CURRENT_SOURCE_DIR}/config/environment.yaml
     SURFACE_EXAMPLE=${CMAKE_CURRENT_SOURCE_DIR}/config/surface_example.yaml
-    MDN_MODEL=${roscon_kinematics_DIR}/../models/seed_mdn.json
     ROS_DOMAIN_ID=105)
   ament_add_pytest_test(
     point_to_point_integration

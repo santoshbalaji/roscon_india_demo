@@ -1,6 +1,6 @@
 """Build the complete two-arm cell or a six-joint planning snapshot.
 
-The selected arm keeps canonical names so its existing MDN checkpoint still fits.
+The selected arm keeps canonical joint and link names for the planner.
 The other arm becomes fixed collision geometry at its last displayed joint pose.
 """
 

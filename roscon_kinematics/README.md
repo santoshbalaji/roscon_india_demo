@@ -1,5 +1,9 @@
 # roscon_kinematics
 
+| Single-arm IK | Learned IK on a linear track |
+| --- | --- |
+| ![Single-arm kinematics in RViz](docs/images/ipopt-kinematics.png) | [![Track IK recording](docs/images/track_demo.png)](docs/videos/mdn_dls_ik_demo.mp4) |
+
 ROS 2 Jazzy demos for a six-axis arm and the same arm on a linear track (7 DOF).
 Compare **IPOPT** and **MDN + DLS**, with collision checks from `roscon_collision`.
 
@@ -61,8 +65,6 @@ Both demos start at zero. In **Kinematics → Cartesian**, enter a target or mov
 the marker, select a method and collision backend, then click **Find solutions**.
 Select a result and click **Preview**. Moving the marker does not move the robot.
 Diagnostics remain visible below the tabs.
-
-![Kinematics demo in RViz](docs/images/ipopt-kinematics.png)
 
 Edit [solver.yaml](config/solver.yaml) for tolerances and the solution limit, or
 [environment.yaml](config/environment.yaml) for obstacles. The track uses a

@@ -98,7 +98,7 @@ trials. These are sampled simulation checks, not continuous collision guarantees
    arm's pose in **Robot 2 target**. **Load demo target** fills both editors.
    Choose an OMPL planner and optional refinement, then **Plan point to point**.
 3. **Surface:** edit both poses and click **Add pose pair**. Add more pairs in
-   order, choose **IPOPT** or **MDN + DLS**, then **Plan surface path**. Selecting
+   order, then click **Plan surface path** to solve with IPOPT. Selecting
    a row restores both poses for editing; reorder/remove acts on the whole pair.
 4. **Play / resume** moves both arms along the same 12-joint trajectory. Two
    interactive target markers and two tool-path lines distinguish the arms.
@@ -132,16 +132,12 @@ validate edges, and playback revalidates the stored path. Collision checks are
 sampled, not continuous collision guarantees. This demo visualizes trajectories;
 it does not send hardware commands.
 
-Choose **FCL**, **spheres**, or **SDF**. CUDA is the default for spheres/SDF and
-MDN inference; FCL, numerical IK and OMPL run on CPU. CPU-only operation:
+Choose **FCL**, **spheres**, or **SDF**. CUDA is the default for spheres/SDF;
+FCL, numerical IK and OMPL run on CPU. CPU-only operation:
 
 ```bash
-ros2 launch roscon_planner dual_demo.launch.py collision_device:=cpu mdn_device:=cpu
+ros2 launch roscon_planner dual_demo.launch.py collision_device:=cpu
 ```
-
-The MDN still models a single original six-joint arm in its local base frame;
-the same checkpoint serves both identical arms. Collision validity comes from
-the full-cell checker, not the network.
 
 ## Plan one arm
 

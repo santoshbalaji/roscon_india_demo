@@ -2,9 +2,9 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "ROS: build kinematics with compile commands",
+      "label": "ROS: build all demos with compile commands",
       "type": "shell",
-      "command": "source /opt/ros/jazzy/setup.bash && colcon build --packages-up-to roscon_kinematics --cmake-args -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+      "command": "source /opt/ros/jazzy/setup.bash && colcon build --packages-up-to roscon_welding_demo --cmake-args -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
       "options": {
         "cwd": "${workspaceFolder}/../..",
         "shell": {

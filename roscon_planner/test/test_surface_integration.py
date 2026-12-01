@@ -12,16 +12,13 @@ from rosidl_runtime_py.set_message import set_message_fields
 from trajectory_msgs.msg import JointTrajectory
 
 
-@pytest.mark.parametrize('method', ['ipopt', 'mdn'])
 @pytest.mark.parametrize('backend', ['fcl', 'spheres', 'sdf'])
-def test_surface_service(method, backend):
+def test_surface_service(backend):
     process = subprocess.Popen([
         os.environ['SURFACE_EXECUTABLE'], '--ros-args',
         '-p', 'collision_backend:=' + backend,
         '-p', 'urdf_file:=' + os.environ['SURFACE_URDF'],
         '-p', 'environment_file:=' + os.environ['SURFACE_ENVIRONMENT'],
-        '-p', 'learned_model:=' + os.environ['MDN_MODEL'],
-        '-p', 'mdn_device:=' + os.environ.get('ROSCON_TEST_DEVICE', 'cpu'),
         '-p', 'initial_joints:=[0.0, -0.2, -0.6, -1.0, 1.0, 0.0]',
         '-p', 'collision_device:=' + os.environ.get('ROSCON_TEST_DEVICE', 'cpu'),
     ])
@@ -52,7 +49,7 @@ def test_surface_service(method, backend):
         request = PlanSurface.Request()
         with open(os.environ['SURFACE_EXAMPLE']) as stream:
             set_message_fields(request, yaml.safe_load(stream))
-        request.ik_method = method
+        request.ik_method = "ipopt"
         # Reordered joint names are valid and must be remapped, not interpreted positionally.
         request.start.name = list(reversed(request.start.name))
         request.start.position = list(reversed(request.start.position))

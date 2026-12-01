@@ -4,7 +4,7 @@ sensor_msgs/JointState start
 geometry_msgs/PoseArray waypoints
 # Both-arms mode: equal-length paired waypoints in robot_2_base_link.
 geometry_msgs/PoseArray second_waypoints
-# Empty uses the node default; otherwise ipopt or mdn (MDN + DLS).
+# Empty or ipopt selects IPOPT surface IK.
 string ik_method
 ---
 bool success

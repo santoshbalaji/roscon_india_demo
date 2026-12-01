@@ -16,7 +16,7 @@ def nodes(context):
     overrides = {
         'urdf_file': str(urdf),
         **{key: LaunchConfiguration(key).perform(context) for key in
-           ('environment_file', 'collision_device', 'mdn_device', 'surface_ik_method', 'learned_model')},
+           ('environment_file', 'collision_device')},
     }
     initial = LaunchConfiguration('initial_joints').perform(context)
     if initial:
@@ -36,12 +36,8 @@ def nodes(context):
 def generate_launch_description():
     share = Path(get_package_share_directory('roscon_planner'))
     robot = Path(get_package_share_directory('roscon_description'))
-    kinematics = Path(get_package_share_directory('roscon_kinematics'))
     return LaunchDescription([
         DeclareLaunchArgument('collision_device', default_value='cuda', choices=['cuda', 'cpu']),
-        DeclareLaunchArgument('mdn_device', default_value='cuda', choices=['cuda', 'cpu']),
-        DeclareLaunchArgument('surface_ik_method', default_value='ipopt', choices=['ipopt', 'mdn']),
-        DeclareLaunchArgument('learned_model', default_value=str(kinematics / 'models/seed_mdn.json')),
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('initial_joints', default_value='',
                               description='Optional joint array; defaults to the configuration file'),

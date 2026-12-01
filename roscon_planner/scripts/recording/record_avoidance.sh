@@ -11,7 +11,7 @@ record_display=${SHOWCASE_DISPLAY:-:98}
 Xephyr "$record_display" -screen 1280x720 -ac -noreset -nolisten tcp > "$SHOWCASE_CAPTURE_DIR"/display.log 2>&1 &
 record_x_pid=$!
 export DISPLAY=$record_display
-ros2 launch roscon_planner demo.launch.py rviz:=false collision_device:="$SHOWCASE_COLLISION_DEVICE" mdn_device:=cpu \
+ros2 launch roscon_planner demo.launch.py rviz:=false collision_device:="$SHOWCASE_COLLISION_DEVICE" \
   initial_joints:="[-0.8,0.0,0.0,0.0,0.0,0.0]" \
   environment_file:="$record_dir/avoidance_environment.yaml" > "$SHOWCASE_CAPTURE_DIR"/node.log 2>&1 &
 record_ros_pid=$!

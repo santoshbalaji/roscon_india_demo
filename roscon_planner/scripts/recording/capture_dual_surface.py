@@ -58,7 +58,7 @@ def validate(qs):
 
 results=dict(**RUNTIME,trials=[],rejections=[],methodology='Blocked requests are rejected. Revised waypoints are explicitly supplied by the recording client; the surface planner does not compute obstacle detours.')
 results.pop('ompl_search_budget_seconds',None)
-results.update(mdn_inference_device='cuda',correction_device='cpu',ompl_used=False,chomp_used=False)
+results.update(ik_device='cpu',ompl_used=False,chomp_used=False)
 def save():
  (OUT/'surface_recording.json').write_text(json.dumps(results,indent=2))
 
@@ -72,7 +72,7 @@ for name,qs,hazard in [('robot_environment',BLOCKED_ENV,'ENVIRONMENT:'),('robot_
  results['rejections'].append(dict(name=name,method='ipopt',backend='sdf',planning_seconds=elapsed,message=r.message,failed_waypoint=r.failed_waypoint,returned_points=len(r.trajectory.points),endpoint_check=end.message,requested_joints=[list(q) for q in qs],request=message_to_ordereddict(req)))
  print(name,r.message,elapsed,flush=True)
  ghost(qs[-1]);guide(qs,True);record(name,3.);pub.publish(MarkerArray(markers=[Marker(action=Marker.DELETEALL)]));wait(.3);save()
-for method in ['ipopt','mdn']:
+for method in ['ipopt']:
  call(Trigger,'reset',Trigger.Request());req=request(REVISED,method)
  logfile=OUT/'node.log';offset=logfile.stat().st_size
  t=time.monotonic();r=call(PlanSurface,'plan_surface',req);elapsed=time.monotonic()-t
@@ -81,8 +81,7 @@ for method in ['ipopt','mdn']:
  stored=call(ValidateTrajectory,'validate',ValidateTrajectory.Request(backend='sdf'));assert stored.valid,stored.message
  duration=r.trajectory.points[-1].time_from_start.sec+r.trajectory.points[-1].time_from_start.nanosec/1e9
  request_log=logfile.read_bytes()[offset:].decode(errors='replace')
- if method=='mdn':assert 'MDN (cuda)' in request_log
- row=dict(ik_calls=int(re.search(r'(\d+) IK calls',r.message).group(1)),name=method,method=method,backend='sdf',planning_seconds=elapsed,message=r.message,waypoint_pairs=len(REVISED),playback_seconds=duration,full_path_valid=full.valid,full_checked_states=full.checked_states,mdn_proposal_batches=request_log.count('[Surface MDN] Generated'),request_log=request_log,request=message_to_ordereddict(req),requested_joints=[list(q) for q in REVISED],trajectory=message_to_ordereddict(r.trajectory))
+ row=dict(ik_calls=int(re.search(r'(\d+) IK calls',r.message).group(1)),name=method,method=method,backend='sdf',planning_seconds=elapsed,message=r.message,waypoint_pairs=len(REVISED),playback_seconds=duration,full_path_valid=full.valid,full_checked_states=full.checked_states,request_log=request_log,request=message_to_ordereddict(req),requested_joints=[list(q) for q in REVISED],trajectory=message_to_ordereddict(r.trajectory))
  print(method,'SUCCESS',elapsed,'s',len(r.trajectory.points),'samples; playback',duration,'s',flush=True)
  guide(REVISED);record(method,duration+2.5,True);results['trials'].append(row);save();pub.publish(MarkerArray(markers=[Marker(action=Marker.DELETEALL)]));wait(.3)
 node.destroy_node();rclpy.shutdown()

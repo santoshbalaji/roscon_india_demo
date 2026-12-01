@@ -30,6 +30,8 @@ struct SdfObject
   double half_y = 0.0;
   double half_z = 0.0;
   double radius = 0.0;
+  SdfPoint bounds_min{};
+  SdfPoint bounds_max{};
   int triangle_start = 0;
   int triangle_count = 0;
 };
@@ -46,7 +48,7 @@ struct SdfResults
 SdfResults checkSdfOnCpu(
   const std::vector<Sphere> & world_spheres,
   const std::vector<SdfObject> & objects,
-  const std::vector<SdfTriangle> & triangles);
+  const std::vector<SdfTriangle> & triangles, bool collision_only = false);
 
 class GpuSdf
 {
@@ -58,7 +60,8 @@ public:
   void initialize(
     const std::vector<SdfObject> & objects, const std::vector<SdfTriangle> & triangles,
     int sphere_count);
-  SdfResults check(const std::vector<Sphere> & world_spheres);
+  // collision_only preserves collision results; separated mesh distances may be lower bounds.
+  SdfResults check(const std::vector<Sphere> & world_spheres, bool collision_only = false);
 
 private:
   void release();

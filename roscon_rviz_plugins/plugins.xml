@@ -20,4 +20,9 @@
   </class>
 </library>
 
+<library path="compute_panel">
+  <class name="roscon_rviz_plugins/ComputePanel" type="roscon_rviz_plugins::ComputePanel" base_class_type="rviz_common::Panel">
+    <description>CPU/GPU collision selection and welding cycle controls.</description>
+  </class>
+</library>
 </class_libraries>

@@ -10,6 +10,7 @@ log/
 .mypy_cache/
 # Interrupted video encodes
 *.short.mp4
+*.new.mp4
 
 # Editor backups and local logs
 *~

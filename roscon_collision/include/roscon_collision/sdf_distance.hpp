@@ -107,7 +107,8 @@ ROSCON_SDF_HOST_DEVICE inline double signedDistance(
 }
 
 ROSCON_SDF_HOST_DEVICE inline double
-sphereCenterDistance(const Sphere & sphere, const SdfObject & object, const SdfTriangle *triangles)
+sphereCenterDistance(const Sphere & sphere, const SdfObject & object, const SdfTriangle *triangles,
+                     bool collision_only = false)
 {
   const SphereTransform & transform = object.world_to_local;
   const SdfPoint local = {transform.values[0] * sphere.x + transform.values[1] * sphere.y +
@@ -116,6 +117,16 @@ sphereCenterDistance(const Sphere & sphere, const SdfObject & object, const SdfT
     transform.values[6] * sphere.z + transform.values[7],
     transform.values[8] * sphere.x + transform.values[9] * sphere.y +
     transform.values[10] * sphere.z + transform.values[11]};
+  if (collision_only && object.shape == SdfShape::Mesh) {
+    // Distance to a containing box is a lower bound on distance to the mesh.
+    // Only reject separated spheres; near, touching and contained spheres use the full SDF.
+    const SdfPoint outside = {
+      fmax(0.0, fmax(object.bounds_min.x - local.x, local.x - object.bounds_max.x)),
+      fmax(0.0, fmax(object.bounds_min.y - local.y, local.y - object.bounds_max.y)),
+      fmax(0.0, fmax(object.bounds_min.z - local.z, local.z - object.bounds_max.z))};
+    const double bound = length(outside);
+    if (bound > sphere.radius + 1e-9) {return bound;}
+  }
   return signedDistance(local, object, triangles);
 }
 

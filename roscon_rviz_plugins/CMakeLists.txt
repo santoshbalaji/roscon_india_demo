@@ -29,21 +29,26 @@ add_library(planner_panel SHARED
   src/planner_waypoints.cpp
   include/roscon_rviz_plugins/planner_panel.hpp)
 ament_target_dependencies(planner_panel visualization_msgs rclcpp rviz_common pluginlib tf2 roscon_msgs sensor_msgs geometry_msgs std_msgs std_srvs)
+add_library(compute_panel SHARED src/compute_panel.cpp include/roscon_rviz_plugins/compute_panel.hpp)
+ament_target_dependencies(compute_panel rclcpp rviz_common pluginlib roscon_msgs std_msgs std_srvs)
 # Shared Qt/plugin build settings; each panel keeps its own ROS dependencies.
-foreach(panel collision_panel kinematics_panel planner_panel)
+foreach(panel compute_panel collision_panel kinematics_panel planner_panel)
   target_include_directories(${panel} PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>)
   target_link_libraries(${panel} Qt5::Widgets)
   target_compile_options(${panel} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()
-install(TARGETS collision_panel kinematics_panel planner_panel LIBRARY DESTINATION lib)
+install(TARGETS compute_panel collision_panel kinematics_panel planner_panel LIBRARY DESTINATION lib)
 
 pluginlib_export_plugin_description_file(rviz_common plugins.xml)
 install(DIRECTORY include/ DESTINATION include)
 install(FILES LICENSE DESTINATION share/${PROJECT_NAME})
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_compute_panel test/test_compute_panel.cpp)
+  target_link_libraries(test_compute_panel compute_panel Qt5::Widgets)
+  set_tests_properties(test_compute_panel PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ROS_DOMAIN_ID=149")
   ament_add_gtest(test_planner_panel test/test_planner_panel.cpp)
   target_link_libraries(test_planner_panel planner_panel Qt5::Widgets)
   set_tests_properties(test_planner_panel PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ROS_DOMAIN_ID=101")

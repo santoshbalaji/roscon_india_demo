@@ -1,10 +1,15 @@
 # Surface planner
 
 The Surface planner converts an ordered sequence of Surface
-positions and orientations into a timed joint trajectory. It uses IPOPT or MDN + DLS from `roscon_kinematics`, selected in the ROS node. The Point to Point planner uses OMPL sampling-based planning for free-space
+positions and orientations into a timed joint trajectory. It uses IPOPT from `roscon_kinematics`. The Point to Point planner uses OMPL sampling-based planning for free-space
 joint motion and obstacle detours.
 
-## Dual-arm GPU recording
+## Archived dual-arm GPU recording
+
+This recording predates removal of the learned surface IK option. Its MDN/DLS
+segment, timings and architecture image describe the old implementation. The
+current recording scripts use IPOPT only and produce a 25-second video; the
+archived media has not been regenerated.
 
 [Watch the 21-second surface-planning video](videos/dual_robot_surface_planning_gpu.mp4)
 and [view the architecture diagram](images/dual_robot_surface_architecture.png).
@@ -52,7 +57,7 @@ its own pose draft when switching.
   **Copy current pose** is a useful starting point. Press **Add pose** for each
   waypoint; changes to the fields do not modify a saved row until **Update selected**.
 - Select a row to edit it. **Move up/down**, **Remove**, and **Clear** manage order.
-- Select **IPOPT** or **MDN + DLS** in the **IK method** selector.
+- Surface IK uses IPOPT.
 - **Plan surface path** computes the path from the backend's current displayed
   joints. **Play / resume**, **Pause**, and **Reset to demo start** control preview.
 - Numbered RGB axes show full waypoint orientations. Cyan connects the requested
@@ -132,8 +137,8 @@ commands. Requests are processed serially and may take time for infeasible targe
 4. Reject any adjacent IK solution that exceeds `surface_max_joint_step` in any physical
    joint. Angles are not wrapped across full turns on bounded joints.
 5. If IK or edge validation fails, recursively subdivide the Cartesian segment.
-   At the subdivision limit, IPOPT tries bounded local perturbations; MDN supplies
-   learned proposals. Choose the valid result closest to the previous configuration.
+   At the subdivision limit, the single-arm planner tries bounded local
+   perturbations and chooses the valid result closest to the previous configuration.
 6. Check interpolated joint edges for joint limits, singularity margin, collisions,
    and Cartesian pose error. Validate the timed output states again.
 
@@ -208,21 +213,16 @@ blocked scenes, invalid inputs, output budgets, and service failure cleanup.
 
 ## IK and collision devices
 
-Set `ik_method: ipopt` or `ik_method: mdn` in `PlanSurface`; an empty value uses
-`surface_ik_method` from launch. Unknown methods and missing/incompatible MDN
-models reject the request and clear the previous result. MDN is loaded lazily,
-so an unavailable model does not prevent IPOPT planning.
+Set `ik_method: ipopt` or leave it empty in `PlanSurface`. Other values reject
+the request and clear the previous result.
 
-Both methods first use the last accepted joints, subdivide difficult segments,
-and reject branch jumps. MDN uses bounded DLS for continuation, then learned
-proposals for recovery; it never invokes IPOPT. Each correction consumes the
-same `surface_max_ik_calls` budget. Joint paths and timed samples retain the shared collision
-validation. This remains discrete sampling, not a continuous collision guarantee.
+IPOPT starts from the last accepted joints, subdivides difficult segments, and
+rejects branch jumps. Every solve consumes the `surface_max_ik_calls` budget.
+Joint paths and timed samples retain shared collision validation.
 
 `collision_device:=cuda` routes sphere and SDF checks to the shared GPU code in
-`roscon_collision`. `mdn_device:=cuda` selects GPU inference; correction remains
-CPU. Both options accept `cpu`. FCL and CHOMP clearance always use CPU. The demo launch defaults to CUDA and use the bundled arm checkpoint;
-`learned_model` can select another compatible checkpoint.
+`roscon_collision`; use `cpu` for CPU checks. FCL, IPOPT and CHOMP clearance
+always use CPU. Collision validation remains discrete.
 
 The demo starts at zero. Startup/reset are visualization-only;
 planning still rejects invalid starts. Use the `initial_joints` launch override shown above

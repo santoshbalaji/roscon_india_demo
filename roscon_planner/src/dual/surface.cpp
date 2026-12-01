@@ -24,8 +24,7 @@ double angle(const roscon_kinematics::Target & a, const roscon_kinematics::Targe
 
 SurfaceResult DualPlanner::surface(
   const Eigen::VectorXd & start,
-  const std::vector<PosePair> & waypoints, const std::string & backend,
-  const SurfaceIkMethod & method)
+  const std::vector<PosePair> & waypoints, const std::string & backend)
 {
   SurfaceResult result;
   if (!validState(start, backend, result.message)) {return result;}
@@ -81,26 +80,15 @@ SurfaceResult DualPlanner::surface(
       bool reached = true;
       for (int arm = 0; arm < 2; ++arm) {
         const Eigen::VectorXd seed = previous.segment(arm * 6, 6);
-        auto solve = [&](const Eigen::VectorXd & guess) {
-            if (result.ik_calls >= static_cast<size_t>(surface_.max_ik_calls)) {return false;}
-            ++result.ik_calls;
-            const auto solved = method.solve ? method.solve(b[arm], guess) :
-              roscon_kinematics::solve(robot_, b[arm], guess, ik_);
-            if (!solved.accepted || !solved.target_reached ||
-              (solved.joints - seed).cwiseAbs().maxCoeff() > surface_.max_joint_step)
-            {
-              return false;
-            }
-            next.segment(arm * 6, 6) = solved.joints;
-            return true;
-          };
-        bool accepted = solve(seed);
-        // MDN recovery is only needed when local DLS continuation fails.
-        if (!accepted && method.proposals) {
-          for (const auto & guess : method.proposals(b[arm], seed)) {
-            if (solve(guess)) {accepted = true; break;}
-          }
+        if (result.ik_calls >= static_cast<size_t>(surface_.max_ik_calls)) {
+          reached = false;
+          break;
         }
+        ++result.ik_calls;
+        const auto solved = solveIk(b[arm], seed, true);
+        const bool accepted = solved.accepted && solved.target_reached &&
+          (solved.joints - seed).cwiseAbs().maxCoeff() <= surface_.max_joint_step;
+        if (accepted) {next.segment(arm * 6, 6) = solved.joints;}
         reached = reached && accepted;
       }
       if (reached && valid_edge(previous, next, a, b)) {

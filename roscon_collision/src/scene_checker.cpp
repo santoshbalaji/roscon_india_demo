@@ -6,6 +6,12 @@
 
 namespace roscon_collision
 {
+void SceneChecker::setDevice(const std::string & device)
+{
+  if (device != "cpu" && device != "cuda") {throw std::runtime_error("Choose cpu or cuda");}
+  device_ = device;
+}
+
 // Load geometry and movable joints; the environment defines collision exclusions.
 void SceneChecker::loadRobot()
 {
@@ -325,7 +331,7 @@ CollisionReport SceneChecker::check(
         }
       }
     } else {
-      const auto environment = checkSdfOnCpu(self.world_spheres, sdf_objects_, sdf_triangles_);
+      const auto environment = checkSdfOnCpu(self.world_spheres, sdf_objects_, sdf_triangles_, true);
       for (size_t sphere = 0; sphere < spheres_.size(); ++sphere) {
         for (size_t object = 0; object < sdf_objects_.size(); ++object) {
           const size_t index = sphere * sdf_objects_.size() + object;
@@ -414,7 +420,7 @@ CollisionReport SceneChecker::checkCuda(
                                            spheres_[self_pairs_[i].second].body);
       }
     }
-    const auto environment = gpu_sdf_->check(self.world_spheres);
+    const auto environment = gpu_sdf_->check(self.world_spheres, true);
     for (size_t sphere = 0; sphere < spheres_.size(); ++sphere) {
       for (size_t object = 0; object < sdf_objects_.size(); ++object) {
         const size_t index = sphere * sdf_objects_.size() + object;

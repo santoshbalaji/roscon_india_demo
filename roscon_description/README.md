@@ -1,9 +1,9 @@
 # roscon_description
 
+![ABB IRB1300 model visualized in RViz](docs/images/irb1300-rviz.png)
+
 Shared **ABB IRB1300-7/1.4** model for the collision, planning and welding demos.
 Includes visual/collision meshes and an optional welding torch.
-
-![ABB IRB1300 model visualized in RViz](docs/images/irb1300-rviz.png)
 
 ## Build and visualize
 

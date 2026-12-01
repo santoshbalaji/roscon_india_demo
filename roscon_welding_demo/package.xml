@@ -2,14 +2,17 @@
 <package format="3">
   <name>roscon_welding_demo</name>
   <version>0.1.0</version>
-  <description>IRB1300 plate-panel welding showcase and motion planning cell.</description>
+  <description>Dual-arm steel-frame welding with motion planning and CPU/GPU collision controls.</description>
   <maintainer email="selvarajs@artc.a-star.edu.sg">Santosh</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>ament_index_cpp</depend>
   <depend>roscon_planner</depend>
+  <depend>roscon_kinematics</depend>
   <depend>yaml-cpp</depend>
   <depend>rclcpp</depend>
+  <depend>roscon_msgs</depend>
+  <depend>std_srvs</depend>
   <depend>sensor_msgs</depend>
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>

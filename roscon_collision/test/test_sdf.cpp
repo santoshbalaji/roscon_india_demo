@@ -57,6 +57,9 @@ TEST(GpuSdf, SignedDistancesTangencyContainmentAndMesh) {
   const auto actual = gpu.check(probes);
   const auto reference = roscon_collision::checkSdfOnCpu(probes, objects, triangles);
   EXPECT_EQ(actual.collisions, reference.collisions);
+  EXPECT_EQ(gpu.check(probes, true).collisions, reference.collisions);
+  EXPECT_EQ(roscon_collision::checkSdfOnCpu(probes, objects, triangles, true).collisions,
+            reference.collisions);
   for (std::size_t index = 0; index < actual.distances.size(); ++index) {
     EXPECT_NEAR(actual.distances[index], reference.distances[index], 1e-10);
   }
@@ -113,4 +116,25 @@ TEST(SdfCpu, SignedDistanceWorksWithoutCuda) {
   EXPECT_TRUE(result.collisions[0]);
   EXPECT_TRUE(result.collisions[1]);
   EXPECT_FALSE(result.collisions[2]);
+}
+
+TEST(SdfCpu, MeshBroadPhasePreservesRotatedCollisionResults) {
+  std::vector<roscon_collision::SdfTriangle> triangles;
+  fcl::Transform3d pose = fcl::Transform3d::Identity();
+  pose.translation() = Eigen::Vector3d(2, -3, 1);
+  pose.linear() = Eigen::AngleAxisd(.7, Eigen::Vector3d::UnitZ()).toRotationMatrix();
+  const auto object = roscon_collision::makeSdfObject(*makeCube(false), pose, triangles);
+  std::vector<roscon_collision::Sphere> probes;
+  for (double x : {0., 1., 1.25, 1.2500000001, 1.26, 2., 10.}) {
+    for (double y : {0., 1., 1.2, 3.}) {
+      const Eigen::Vector3d point = pose * Eigen::Vector3d(x, y, 0.);
+      probes.push_back({point.x(), point.y(), point.z(), .25, 0});
+    }
+  }
+  const auto exact = roscon_collision::checkSdfOnCpu(probes, {object}, triangles);
+  const auto fast = roscon_collision::checkSdfOnCpu(probes, {object}, triangles, true);
+  EXPECT_EQ(exact.collisions, fast.collisions);
+  for (size_t i = 0; i < probes.size(); ++i) {
+    EXPECT_LE(fast.distances[i], exact.distances[i] + 1e-10);
+  }
 }

@@ -67,3 +67,17 @@ joint-space routes for the obstructed scenarios. It uses the benchmark's direct
 edge validation and skips the search by selecting an unsupported algorithm. Its
 results establish sampled route feasibility only; they are never included in
 planner success statistics.
+
+## Traditional RRTConnect: more search samples
+
+After building `roscon_planner` (which provides `joint_query_benchmark`),
+run this comparison without loading or invoking a neural model:
+
+```bash
+python3 roscon_india_demo/roscon_planner/scripts/benchmark/run_sampling_budget.py \
+  --budgets 3,15 --seeds 301,302,303 --output /tmp/traditional_sampling_budget.json
+```
+
+This uses the gantry/workpiece crossing, uniform RRTConnect, no optimizer, FCL CPU,
+spheres GPU and SDF GPU. It reports actual search sampler calls and their rate,
+including failed searches. Each successful path must pass final FCL validation.

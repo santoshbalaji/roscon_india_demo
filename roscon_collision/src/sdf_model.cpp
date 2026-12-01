@@ -34,6 +34,8 @@ SdfObject makeSdfObject(
       throw std::runtime_error(
           "SDF meshes must contain triangles; scene limit is 100000 triangles");
     }
+    Eigen::Vector3d minimum = Eigen::Vector3d::Constant(INFINITY);
+    Eigen::Vector3d maximum = Eigen::Vector3d::Constant(-INFINITY);
     // Assimp can duplicate vertices along normal seams. Weld exact positions for topology checks.
     std::map<std::tuple<double, double, double>, int> vertex_ids;
     std::map<std::pair<int, int>, int> edge_counts;
@@ -48,6 +50,8 @@ SdfObject makeSdfObject(
         if (!vertex.allFinite()) {
           throw std::runtime_error("SDF mesh contains non-finite vertices");
         }
+        minimum = minimum.cwiseMin(vertex);
+        maximum = maximum.cwiseMax(vertex);
         const auto key = std::make_tuple(vertex.x(), vertex.y(), vertex.z());
         auto entry = vertex_ids.find(key);
         if (entry == vertex_ids.end()) {
@@ -75,6 +79,8 @@ SdfObject makeSdfObject(
             "SDF mesh must be watertight and consistently oriented; repair the mesh or use FCL");
       }
     }
+    object.bounds_min = {minimum.x(), minimum.y(), minimum.z()};
+    object.bounds_max = {maximum.x(), maximum.y(), maximum.z()};
     triangles.insert(triangles.end(), mesh_triangles.begin(), mesh_triangles.end());
   } else {
     throw std::runtime_error("Unsupported SDF environment geometry");

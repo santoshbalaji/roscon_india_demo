@@ -1,28 +1,163 @@
-# Environment expressed in the robot base frame.
-# Torch is fixed to link_6 through the empty flange/tool0 frames.
+# Steel frame, bolted brackets and supports; all geometry participates in collision checks.
 sphere_radius: 0.06
 ignore_adjacent_links: true
 disabled_self_collisions:
+- [link_2, link_4]
 - [link_4, link_6]
-- [link_6, torch]
 objects:
-- name: welding_table
+- name: left_longitudinal_beam_top
   type: box
-  size: [0.9, 0.9, 0.06]
-  position: [1.0, 0.45, 0.7]
-- name: pedestal
+  size: [0.28, 0.9, 0.018]
+  position: [0.74, 0.45, 0.741]
+- name: left_longitudinal_beam_bottom
   type: box
-  size: [0.35, 0.5, 0.67]
-  position: [1.0, 0.45, 0.335]
-- name: centre_plate
+  size: [0.28, 0.9, 0.018]
+  position: [0.74, 0.45, 0.599]
+- name: left_longitudinal_beam_web
   type: box
-  size: [0.24, 0.65, 0.02]
-  position: [1.0, 0.45, 0.74]
-- name: left_plate
+  size: [0.025, 0.9, 0.124]
+  position: [0.74, 0.45, 0.67]
+- name: right_longitudinal_beam_top
   type: box
-  size: [0.28, 0.65, 0.02]
-  position: [0.74, 0.45, 0.74]
-- name: right_plate
+  size: [0.28, 0.9, 0.018]
+  position: [1.26, 0.45, 0.741]
+- name: right_longitudinal_beam_bottom
   type: box
-  size: [0.28, 0.65, 0.02]
-  position: [1.26, 0.45, 0.74]
+  size: [0.28, 0.9, 0.018]
+  position: [1.26, 0.45, 0.599]
+- name: right_longitudinal_beam_web
+  type: box
+  size: [0.025, 0.9, 0.124]
+  position: [1.26, 0.45, 0.67]
+- name: front_cross_beam_top
+  type: box
+  size: [0.8, 0.09, 0.018]
+  position: [1, 0.045, 0.741]
+- name: front_cross_beam_bottom
+  type: box
+  size: [0.8, 0.09, 0.018]
+  position: [1, 0.045, 0.599]
+- name: front_cross_beam_web
+  type: box
+  size: [0.8, 0.025, 0.124]
+  position: [1, 0.045, 0.67]
+- name: rear_cross_beam_top
+  type: box
+  size: [0.8, 0.09, 0.018]
+  position: [1, 0.855, 0.741]
+- name: rear_cross_beam_bottom
+  type: box
+  size: [0.8, 0.09, 0.018]
+  position: [1, 0.855, 0.599]
+- name: rear_cross_beam_web
+  type: box
+  size: [0.8, 0.025, 0.124]
+  position: [1, 0.855, 0.67]
+- name: middle_cross_member
+  type: box
+  size: [0.8, 0.07, 0.12]
+  position: [1, 0.45, 0.66]
+- name: support_leg_0.65_0.075
+  type: box
+  size: [0.09, 0.09, 0.58]
+  position: [0.65, 0.075, 0.29]
+- name: foot_0.65_0.075
+  type: box
+  size: [0.18, 0.18, 0.025]
+  position: [0.65, 0.075, 0.0125]
+- name: bracket_base_0.65_0.075
+  type: box
+  size: [0.11, 0.11, 0.012]
+  position: [0.65, 0.075, 0.756]
+- name: bracket_upright_0.65_0.075
+  type: box
+  size: [0.025, 0.09, 0.1]
+  position: [0.6950000000000001, 0.075, 0.812]
+- name: bolt_0.65_0.075_-0.032
+  type: cylinder
+  radius: 0.009
+  length: 0.012
+  position: [0.625, 0.043, 0.768]
+- name: bolt_0.65_0.075_0.032
+  type: cylinder
+  radius: 0.009
+  length: 0.012
+  position: [0.625, 0.107, 0.768]
+- name: support_leg_0.65_0.825
+  type: box
+  size: [0.09, 0.09, 0.58]
+  position: [0.65, 0.825, 0.29]
+- name: foot_0.65_0.825
+  type: box
+  size: [0.18, 0.18, 0.025]
+  position: [0.65, 0.825, 0.0125]
+- name: bracket_base_0.65_0.825
+  type: box
+  size: [0.11, 0.11, 0.012]
+  position: [0.65, 0.825, 0.756]
+- name: bracket_upright_0.65_0.825
+  type: box
+  size: [0.025, 0.09, 0.1]
+  position: [0.6950000000000001, 0.825, 0.812]
+- name: bolt_0.65_0.825_-0.032
+  type: cylinder
+  radius: 0.009
+  length: 0.012
+  position: [0.625, 0.7929999999999999, 0.768]
+- name: bolt_0.65_0.825_0.032
+  type: cylinder
+  radius: 0.009
+  length: 0.012
+  position: [0.625, 0.857, 0.768]
+- name: support_leg_1.35_0.075
+  type: box
+  size: [0.09, 0.09, 0.58]
+  position: [1.35, 0.075, 0.29]
+- name: foot_1.35_0.075
+  type: box
+  size: [0.18, 0.18, 0.025]
+  position: [1.35, 0.075, 0.0125]
+- name: bracket_base_1.35_0.075
+  type: box
+  size: [0.11, 0.11, 0.012]
+  position: [1.35, 0.075, 0.756]
+- name: bracket_upright_1.35_0.075
+  type: box
+  size: [0.025, 0.09, 0.1]
+  position: [1.3050000000000002, 0.075, 0.812]
+- name: bolt_1.35_0.075_-0.032
+  type: cylinder
+  radius: 0.009
+  length: 0.012
+  position: [1.375, 0.043, 0.768]
+- name: bolt_1.35_0.075_0.032
+  type: cylinder
+  radius: 0.009
+  length: 0.012
+  position: [1.375, 0.107, 0.768]
+- name: support_leg_1.35_0.825
+  type: box
+  size: [0.09, 0.09, 0.58]
+  position: [1.35, 0.825, 0.29]
+- name: foot_1.35_0.825
+  type: box
+  size: [0.18, 0.18, 0.025]
+  position: [1.35, 0.825, 0.0125]
+- name: bracket_base_1.35_0.825
+  type: box
+  size: [0.11, 0.11, 0.012]
+  position: [1.35, 0.825, 0.756]
+- name: bracket_upright_1.35_0.825
+  type: box
+  size: [0.025, 0.09, 0.1]
+  position: [1.3050000000000002, 0.825, 0.812]
+- name: bolt_1.35_0.825_-0.032
+  type: cylinder
+  radius: 0.009
+  length: 0.012
+  position: [1.375, 0.7929999999999999, 0.768]
+- name: bolt_1.35_0.825_0.032
+  type: cylinder
+  radius: 0.009
+  length: 0.012
+  position: [1.375, 0.857, 0.768]

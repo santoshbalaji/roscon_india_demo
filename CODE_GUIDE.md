@@ -7,15 +7,15 @@ Each package has one role:
 | `roscon_description` | `urdf/irb1300_macro.xacro` | ABB links, joints, limits and mesh resources |
 | `roscon_msgs` | `msg/` and `srv/` | Messages shared by the nodes and RViz panels |
 | `roscon_collision` | `include/roscon_collision/scene_checker.hpp` | Check robot configurations against the robot and environment |
-| `roscon_kinematics` | `include/roscon_kinematics/solver.hpp` | Forward kinematics, Jacobian and constrained IPOPT IK |
+| `roscon_kinematics` | `include/roscon_kinematics/solver.hpp` | Forward kinematics, IPOPT IK, trained MDN proposals and DLS correction |
 | `roscon_planner` | `src/point_to_point/planner.cpp` | Generate IK goals, plan with OMPL, refine and validate the path |
 | `roscon_rviz_plugins` | `src/*_panel.cpp` | Display status and send requests from RViz |
-| `roscon_welding_demo` | `config/` and `launch/demo.launch.py` | Welding fixture, taught seam playback and a repeatable collision/TCP check |
+| `roscon_welding_demo` | `config/` and `launch/demo.launch.py` | Six-segment dual-arm welding through point-to-point and surface planners |
 
 ## Follow a planning request
 
 1. `PlannerPanel::plan()` sends the selected target and algorithms.
-2. The planner node converts the ROS request into a target for `Planner::plan()`.
+2. The planner node converts the ROS request into a target for `PointToPointPlanner::plan()`.
 3. `findGoalConfigurations()` solves IK with predefined seeds, rejects invalid
    configurations and sorts the remaining solutions by distance from the start.
 4. OMPL searches for a path. The chosen optimizer may refine that path.
@@ -23,6 +23,10 @@ Each package has one role:
    singularity margin and collisions. An invalid refinement is not accepted.
 6. The node publishes the accepted trajectory and RViz markers. Playback is a
    separate request.
+
+The welding demo optionally supplies a `DualPlanner` IK callback from
+`roscon_welding_demo/src/learned_ik.hpp`. Neural weights stay in the kinematics
+package; the standard planner services keep their numerical IK implementation.
 
 The collision checker uses one `ignoreSelfPair()` rule when building sphere
 pairs, checking FCL collisions and calculating FCL clearance. Keep those checks

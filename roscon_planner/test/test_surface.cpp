@@ -150,35 +150,3 @@ TEST(SurfacePlanner, SubdividesBeforeAcceptingLargerJointChanges) {
               settings.max_joint_step);
 }
 }
-
-TEST(SurfacePlanner, UsesSelectedMethodAndRecoveryWithoutIpoptFallback) {
-  roscon_planner::SurfaceSettings settings;
-  settings.max_subdivisions = 0;
-  auto p = planner(settings);
-  const auto start = initial();
-  roscon_planner::SurfaceIkMethod method;
-  size_t corrections = 0, proposals = 0;
-  method.solve = [&](const auto & target, const auto & seed) {
-      ++corrections;
-    // Reject the continuation seed to force the supplied proposal generator.
-      if (corrections == 1) {
-        return roscon_kinematics::Result{};
-      }
-      return roscon_kinematics::evaluate(p.robot(), target, seed, {});
-    };
-  method.proposals = [&](const auto &, const auto & previous) {
-      ++proposals;
-      EXPECT_TRUE(previous.isApprox(start));
-      return roscon_planner::Path{start};
-    };
-  const auto result = p.plan(start, {p.robot().pose(start)}, "fcl", method);
-  ASSERT_TRUE(result.success) << result.message;
-  EXPECT_EQ(proposals, 1u);
-  EXPECT_EQ(corrections, 2u);
-  EXPECT_EQ(result.ik_calls, corrections);
-  // No hidden IPOPT recovery when the selected method rejects every proposal.
-  method.solve = [](const auto &, const auto &) {return roscon_kinematics::Result{};};
-  const auto failed = p.plan(start, {p.robot().pose(start)}, "fcl", method);
-  EXPECT_FALSE(failed.success);
-  EXPECT_TRUE(failed.trajectory.empty());
-}

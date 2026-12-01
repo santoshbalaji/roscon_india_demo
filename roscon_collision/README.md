@@ -1,5 +1,12 @@
 # roscon_collision
 
+| FCL mesh checks | GPU sphere checks | GPU SDF checks |
+| --- | --- | --- |
+| ![FCL in RViz](docs/images/fcl.png) | ![GPU spheres in RViz](docs/images/spheres.png) | ![GPU SDF in RViz](docs/images/sdf.png) |
+
+Actual RViz previews at the same collision-free pose. Red/blue SDF slices show
+signed distance, not robot collision status.
+
 Move the ABB IRB1300 in RViz and inspect self-collisions and robot–environment
 collisions. This is a visualization/checking demo, not a hardware controller.
 
@@ -65,24 +72,7 @@ and a verified collision. The complete RViz interface is recorded at 1280×800,
 
 [Three-method comparison image](docs/images/collision-methods.png) — an AI-generated
 conceptual illustration based on the RViz previews, suitable for presentation slides.
-The original previews below are actual RViz screenshots.
-
-### Mode previews
-
-The same collision-free pose in all three modes:
-
-**FCL:** robot meshes and environment geometry.
-
-![FCL mesh collision mode in RViz](docs/images/fcl.png)
-
-**GPU spheres:** sphere covers for the robot and environment.
-
-![GPU sphere collision mode in RViz](docs/images/spheres.png)
-
-**GPU SDF:** robot spheres and environment distance slices. Red and blue on
-the slices indicate signed distance, not robot collision status.
-
-![GPU SDF collision mode in RViz](docs/images/sdf.png)
+The previews at the top are actual RViz screenshots.
 
 ## Environment configuration
 
@@ -132,5 +122,11 @@ checks reuse this package's `GpuSpheres` and `GpuSdf` classes, geometry and pair
 exclusions. GPU failure is reported, never treated as a collision-free result.
 The kinematics demo selects CUDA by default; existing planner calls retain CPU
 behavior. Its `clearance()` method remains a CPU reference calculation.
+
+SDF collision-only checks first test each mesh's local bounding box on the selected
+device. A sphere separated from that box cannot touch the mesh, so expensive
+triangle-distance and inside/outside calculations are skipped for that pair.
+Nearby pairs still use the complete mesh. Exact-distance queries and `clearance()`
+do not use this shortcut; collision-only result distances can be lower bounds.
 
 See the [kinematics GPU guide](../roscon_kinematics/docs/gpu_pipeline.md) for the call path.

@@ -1,0 +1,118 @@
+segments_per_robot: 3
+ik_method: mdn_dls
+collision_backend: sdf
+collision_device: cuda
+mdn_device: cuda
+mdn_inference_calls: 8
+dls_tracking_calls: 766
+seams:
+  - shape: straight
+    joint: Straight splice-plate lap joint
+    waypoints: 101
+    lengths_m:
+      - 0.49999999999999994
+      - 0.49999999999999994
+  - shape: bow_curve
+    joint: Curved gusset-to-beam lap joint
+    waypoints: 101
+    lengths_m:
+      - 0.5084060166201444
+      - 0.5084060166201444
+  - shape: corner
+    joint: Corner reinforcement-plate perimeter
+    waypoints: 129
+    lengths_m:
+      - 0.63999999999999979
+      - 0.63999999999999979
+phases:
+  - name: Round 1 transfer
+    method: point_to_point
+    welding: false
+    planning_seconds: 0.89058505600000004
+    duration: 12.325444917787536
+    samples: 625
+    fcl_validated: true
+  - name: Round 1 approach
+    method: surface
+    welding: false
+    planning_seconds: 0.094078859000000001
+    duration: 2.3585219609854731
+    samples: 121
+    fcl_validated: true
+  - name: Round 1 weld
+    method: surface
+    welding: true
+    planning_seconds: 0.95857661999999999
+    duration: 51.014716990469431
+    samples: 993
+    fcl_validated: true
+  - name: Round 1 retract
+    method: surface
+    welding: false
+    planning_seconds: 0.104269085
+    duration: 2.4648011418755975
+    samples: 127
+    fcl_validated: true
+  - name: Round 2 transfer
+    method: point_to_point
+    welding: false
+    planning_seconds: 0.28080809699999998
+    duration: 4.5114966570319774
+    samples: 235
+    fcl_validated: true
+  - name: Round 2 approach
+    method: surface
+    welding: false
+    planning_seconds: 0.098403835999999995
+    duration: 2.4646861658409049
+    samples: 127
+    fcl_validated: true
+  - name: Round 2 weld
+    method: surface
+    welding: true
+    planning_seconds: 0.86404747500000001
+    duration: 48.411912544816772
+    samples: 914
+    fcl_validated: true
+  - name: Round 2 retract
+    method: surface
+    welding: false
+    planning_seconds: 0.098448636000000006
+    duration: 2.4994179876988794
+    samples: 127
+    fcl_validated: true
+  - name: Round 3 transfer
+    method: point_to_point
+    welding: false
+    planning_seconds: 0.34426338200000001
+    duration: 5.5208322977830937
+    samples: 313
+    fcl_validated: true
+  - name: Round 3 approach
+    method: surface
+    welding: false
+    planning_seconds: 0.093951117000000001
+    duration: 2.3452914207902791
+    samples: 121
+    fcl_validated: true
+  - name: Round 3 weld
+    method: surface
+    welding: true
+    planning_seconds: 1.2688006430000001
+    duration: 70.116014854884043
+    samples: 1305
+    fcl_validated: true
+  - name: Round 3 retract
+    method: surface
+    welding: false
+    planning_seconds: 0.101637828
+    duration: 2.4802815225696859
+    samples: 129
+    fcl_validated: true
+  - name: Return home
+    method: point_to_point
+    welding: false
+    planning_seconds: 0.75572898300000002
+    duration: 10.11734653700311
+    samples: 508
+    fcl_validated: true

@@ -1,4 +1,6 @@
 Panels:
+  - Class: roscon_rviz_plugins/ComputePanel
+    Name: Collision computation
   - Class: roscon_rviz_plugins/PlannerPanel
     Name: Motion planning
 Visualization Manager:

@@ -10,8 +10,9 @@ namespace roscon_planner
 DualPlanner::DualPlanner(
   const std::string & arm_xml, const std::string & cell_xml,
   const std::string & environment, const roscon_kinematics::Settings & ik,
-  const PointToPointSettings & point, const SurfaceSettings & surface)
-: robot_(arm_xml, "base_link", "flange", ik.joint_margin), ik_(ik), point_(point),
+  const PointToPointSettings & point, const SurfaceSettings & surface,
+  const std::string & tip)
+: robot_(arm_xml, "base_link", tip, ik.joint_margin), ik_(ik), point_(point),
   surface_(surface), scene_(cell_xml, environment, 0.06, point.collision_device)
 {
   if (robot_.names.size() != 6 || scene_.frame() != "world") {
@@ -26,6 +27,13 @@ DualPlanner::DualPlanner(
       names.push_back("robot_" + std::to_string(arm + 1) + "_" + name);
     }
   }
+}
+
+roscon_kinematics::Result DualPlanner::solveIk(
+  const roscon_kinematics::Target & target, const Eigen::VectorXd & seed, bool tracking) const
+{
+  return ik_solver_ ? ik_solver_(target, seed, tracking) :
+    roscon_kinematics::solve(robot_, target, seed, ik_);
 }
 
 bool DualPlanner::validState(
@@ -87,10 +95,11 @@ PointToPointResult DualPlanner::plan(
       return result;
     }
     // Try the current branch first, then a bounded set of global seeds.
-    for (const auto & seed : roscon_kinematics::predefined_seeds(robot_,
-        start.segment(arm * 6, 6)))
+    const Path seeds = ik_solver_ ? Path{start.segment(arm * 6, 6)} :
+      roscon_kinematics::predefined_seeds(robot_, start.segment(arm * 6, 6));
+    for (const auto & seed : seeds)
     {
-      const auto solved = roscon_kinematics::solve(robot_, target, seed, ik_);
+      const auto solved = solveIk(target, seed, false);
       if (!solved.accepted || !solved.target_reached) {continue;}
       const bool duplicate = std::any_of(arm_goals[arm].begin(), arm_goals[arm].end(),
           [&](const auto & q) {return roscon_kinematics::same_configuration(q, solved.joints);});

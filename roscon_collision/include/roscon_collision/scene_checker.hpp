@@ -32,6 +32,7 @@ public:
   SceneChecker(
     const std::string & xml, const std::string & environment_file,
     double sphere_radius, const std::string & device = "cpu");
+  void setDevice(const std::string & device);
   CollisionReport check(
     const std::vector<std::string> & names, const std::vector<double> & positions,
     const std::string & backend = "sdf");

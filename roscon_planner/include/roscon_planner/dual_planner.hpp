@@ -13,7 +13,11 @@ public:
   DualPlanner(
     const std::string & arm_xml, const std::string & cell_xml,
     const std::string & environment, const roscon_kinematics::Settings & ik,
-    const PointToPointSettings & point, const SurfaceSettings & surface);
+    const PointToPointSettings & point, const SurfaceSettings & surface,
+    const std::string & tip = "flange");
+  using IkSolver = std::function<roscon_kinematics::Result(
+    const roscon_kinematics::Target &, const Eigen::VectorXd &, bool tracking)>;
+  void setIkSolver(IkSolver solver) {ik_solver_ = std::move(solver);}
   bool validState(const Eigen::VectorXd & q, const std::string & backend, std::string & reason);
   Validation validate(const Path & path, const std::string & backend);
   PointToPointResult plan(
@@ -21,7 +25,11 @@ public:
     const std::string & backend, const std::string & algorithm, const std::string & optimizer);
   SurfaceResult surface(
     const Eigen::VectorXd & start, const std::vector<PosePair> & waypoints,
-    const std::string & backend, const SurfaceIkMethod & method);
+    const std::string & backend);
+  void setCollisionDevice(const std::string & device) {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    scene_.setDevice(device);
+  }
   const roscon_kinematics::Robot & robot() const {return robot_;}
   visualization_msgs::msg::MarkerArray environmentMarkers() const
   {
@@ -31,6 +39,9 @@ public:
   Eigen::VectorXd lower, upper;
 
 private:
+  roscon_kinematics::Result solveIk(const roscon_kinematics::Target & target,
+    const Eigen::VectorXd & seed, bool tracking) const;
+  IkSolver ik_solver_;
   roscon_kinematics::Robot robot_;
   roscon_kinematics::Settings ik_;
   PointToPointSettings point_;

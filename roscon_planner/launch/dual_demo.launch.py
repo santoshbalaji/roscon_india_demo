@@ -27,9 +27,7 @@ def nodes(context):
             "environment_file",
             "planner_parameters",
             "collision_device",
-            "mdn_device",
-            "surface_ik_method",
-            "learned_model",
+            "initial_robot",
         )
     }
     return [
@@ -59,10 +57,10 @@ def nodes(context):
 def generate_launch_description():
     share = Path(get_package_share_directory("roscon_planner"))
     description = Path(get_package_share_directory("roscon_description"))
-    kinematics = Path(get_package_share_directory("roscon_kinematics"))
     return LaunchDescription(
         [
             DeclareLaunchArgument("rviz", default_value="true"),
+            DeclareLaunchArgument("initial_robot", default_value="robot_1", choices=["robot_1", "robot_2", "both"]),
             DeclareLaunchArgument(
                 "urdf_file", default_value=str(description / "urdf/irb1300.urdf")
             ),
@@ -76,15 +74,6 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "collision_device", default_value="cuda", choices=["cuda", "cpu"]
-            ),
-            DeclareLaunchArgument(
-                "mdn_device", default_value="cuda", choices=["cuda", "cpu"]
-            ),
-            DeclareLaunchArgument(
-                "surface_ik_method", default_value="ipopt", choices=["ipopt", "mdn"]
-            ),
-            DeclareLaunchArgument(
-                "learned_model", default_value=str(kinematics / "models/seed_mdn.json")
             ),
             OpaqueFunction(function=nodes),
         ]

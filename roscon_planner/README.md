@@ -1,15 +1,19 @@
 # roscon_planner
 
+| Single-arm point-to-point | Dual-arm point-to-point | Dual-arm surface planning |
+| --- | --- | --- |
+| [![Single-arm planning](docs/images/single_arm_demo.png)](docs/videos/single_arm_chomp_avoidance_gpu.mp4) | [![Dual-arm planning](docs/images/dual_arm_demo.png)](docs/videos/dual_robot_chomp_avoidance_gpu.mp4) | [![Surface planning](docs/images/surface_demo.png)](docs/videos/dual_robot_surface_planning_gpu.mp4) |
+
 Two planners with separate implementations and RViz tabs:
 
 | Planner | Method | Input |
 | --- | --- | --- |
 | **Point to Point** | IPOPT goal IK, OMPL RRTConnect/RRTstar/PRM, optional CHOMP refinement | One target pose |
-| **Surface** | IPOPT or MDN + DLS, seed continuation and smooth joint timing | Ordered position/orientation waypoints |
+| **Surface** | IPOPT, seed continuation and smooth joint timing | Ordered position/orientation waypoints |
 
 Both use `roscon_collision::SceneChecker` directly for self/environment collision
 checks. Sphere and SDF validity checks default to **CUDA**. FCL and CHOMP clearance
-calculations stay on CPU. IPOPT and DLS run on CPU; MDN inference defaults to CUDA.
+calculations stay on CPU. IPOPT runs on CPU.
 
 ## Build and launch
 
@@ -29,13 +33,12 @@ ros2 launch roscon_planner demo.launch.py
 ```
 
 Run this demo separately from the kinematics/collision demos: it owns the displayed
-joint states. Bundled MDN weights need no Python training dependencies. See the
-[kinematics GPU setup](../roscon_kinematics/docs/gpu_pipeline.md) for GPU requirements.
+joint states. The planner uses numerical IK and uniform OMPL sampling.
 
 For CPU mode, build with `-DROSCON_ENABLE_CUDA=OFF` and launch with:
 
 ```bash
-ros2 launch roscon_planner demo.launch.py collision_device:=cpu mdn_device:=cpu
+ros2 launch roscon_planner demo.launch.py collision_device:=cpu
 ```
 
 Device selection is explicit; failures do not silently switch to CPU.
@@ -53,17 +56,26 @@ ros2 launch roscon_planner demo.launch.py \
 `surface.launch.py` is no longer needed: `demo.launch.py` provides both the
 Point-to-Point and Surface services. Use `rviz:=false` for service-only operation.
 
+## CPU/GPU collision selection
+
+The **Collision computation** RViz panel selects CPU or GPU (CUDA) for sphere/SDF
+checks. Choose the backend and device, then **Apply collision settings**. FCL,
+OMPL, IPOPT and CHOMP clearance remain CPU-based. The panel shows the applied
+backend/device and any CUDA error. Applying settings stops playback and requires
+validation or replanning. The active device persists when switching robots in
+the dual-arm demo.
+
 ## RViz workflow
 
 - **Point to Point:** enter a target, choose the sampling planner and refinement,
   then click **Plan point to point**.
-- **Surface:** enter poses and click **Add pose** in traversal order. Choose
-  **IPOPT** or **MDN + DLS** under **IK method**, then click **Plan surface path**.
+- **Surface:** enter poses and click **Add pose** in traversal order,
+  then click **Plan surface path**. IPOPT solves the waypoint poses.
 - Choose **fcl**, **spheres**, or **sdf** with the shared collision selector.
   **Play / resume**, **Pause**, and **Reset to demo start** control the preview.
 
 The panel displays waypoints and the validated trajectory. Editing surface
-waypoints or the IK method requires replanning before playback. Planning and
+waypoints requires replanning before playback. Planning and
 marker edits do not themselves move the robot.
 
 Both tabs show live **Total planning time**, the submitted **Timed method**, and
@@ -128,7 +140,7 @@ ros2 launch roscon_planner dual_demo.launch.py
 
 Choose **Both arms (12 DOF)** to plan and preview both robots together. Point to
 Point searches a combined 12-joint space; Surface follows paired Cartesian poses
-using IPOPT or MDN + DLS. All collision checks include both moving arms.
+using IPOPT. All collision checks include both moving arms.
 
 Choose **robot_1** or **robot_2** for individual planning with the other arm fixed.
 Both start near zero. Changing modes preserves the displayed joints and clears
@@ -144,11 +156,9 @@ links the scenes, validation evidence and reproduction script.
 
 ## Surface IK and continuity
 
-Both methods try the previous accepted joints first, subdivide difficult Cartesian
-segments, and reject joint jumps. IPOPT uses local seed perturbations for recovery.
-MDN uses CPU DLS continuation; if subdivision fails, it generates 24 learned
-proposals ordered by distance from the previous joints. MDN mode never calls IPOPT.
-An easy path may need only DLS continuation, without neural recovery.
+IPOPT tries the previous accepted joints first and subdivides difficult Cartesian
+segments. The single-arm planner also tries bounded local seed perturbations at
+the subdivision limit. Both planners reject joint jumps.
 
 Candidates must pass pose, joint-limit, singularity, edge and collision checks.
 The final trajectory is checked again after C2 timing, which stops at each accepted
@@ -158,14 +168,8 @@ continuous collision guarantee or hardware controller.
 One launch starts both planning services and RViz. To run without RViz:
 
 ```bash
-ros2 launch roscon_planner demo.launch.py rviz:=false surface_ik_method:=mdn
+ros2 launch roscon_planner demo.launch.py rviz:=false
 ```
-
-`surface_ik_method` is the default for requests with an empty `ik_method`; the
-RViz panel sends its selected method. `learned_model` defaults to the bundled
-six-axis checkpoint. Select a compatible trained model with
-`learned_model:=/absolute/path/model.json`. Missing/incompatible models reject MDN
-requests while IPOPT remains available. Training is provided by `roscon_kinematics`.
 
 ## Interfaces and configuration
 
@@ -174,8 +178,7 @@ requests while IPOPT remains available. Training is provided by `roscon_kinemati
 | `/planner/plan_point_to_point` | `roscon_msgs/srv/PlanPointToPoint` |
 | `/planner/plan_surface` | `roscon_msgs/srv/PlanSurface` |
 
-`PlanSurface.ik_method` accepts `ipopt`, `mdn`, or an empty string for the launch
-default. The service uses the displayed start joints; any explicit start must match them. Failed requests clear previous results.
+`PlanSurface.ik_method` accepts `ipopt` or an empty string. The service uses the displayed start joints; any explicit start must match them. Failed requests clear previous results.
 
 - [point_to_point.yaml](config/point_to_point.yaml): combined demo and sampling settings.
 - [environment.yaml](config/environment.yaml): shared obstacles.
@@ -188,15 +191,16 @@ replaced. Rebuild dependent clients and restart RViz after updating.
 
 - `src/point_to_point/`: `PointToPointPlanner`, OMPL, CHOMP.
 - `src/surface/`: `SurfacePlanner`, IK continuation and timing.
-- `src/common/`: shared validation, ROS conversions and node-side IK selection.
+- `src/common/`: shared validation and ROS conversions.
 - `src/planning_node.cpp`: combined demo, method routing and playback.
 
-The two planner libraries depend on common validation, not each other. Solver
-selection and MDN model loading live at the ROS node boundary.
+The planner libraries share validation and use IPOPT IK by default. `DualPlanner`
+also accepts an optional IK callback, used by the welding demo for MDN goal
+proposals and DLS continuation. The standard planner services remain IPOPT-based.
 
 ```bash
 colcon test --packages-select roscon_planner roscon_rviz_plugins
-# With a working CUDA device, exercise GPU collision checks and MDN inference:
+# With a working CUDA device, exercise GPU collision checks:
 ROSCON_TEST_DEVICE=cuda colcon test --packages-select roscon_planner
 colcon test-result --verbose
 ```

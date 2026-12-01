@@ -1,0 +1,437 @@
+{
+  "method": "Traditional uniform RRTConnect",
+  "optimizer": "none",
+  "learned_sampling": false,
+  "scene": {
+    "ignore_adjacent_links": true,
+    "disabled_self_collisions": [
+      [
+        "robot_1_link_2",
+        "robot_1_link_4"
+      ],
+      [
+        "robot_1_link_4",
+        "robot_1_link_6"
+      ],
+      [
+        "robot_2_link_2",
+        "robot_2_link_4"
+      ],
+      [
+        "robot_2_link_4",
+        "robot_2_link_6"
+      ]
+    ],
+    "objects": [
+      {
+        "name": "blocking_pillar_left",
+        "type": "cylinder",
+        "radius": 0.1,
+        "length": 1.35,
+        "position": [
+          0.55,
+          -0.35,
+          0.675
+        ]
+      },
+      {
+        "name": "blocking_pillar_right",
+        "type": "cylinder",
+        "radius": 0.1,
+        "length": 1.35,
+        "position": [
+          0.55,
+          0.35,
+          0.675
+        ]
+      },
+      {
+        "name": "overhead_crossbar",
+        "type": "box",
+        "size": [
+          0.22,
+          0.9,
+          0.2
+        ],
+        "position": [
+          0.55,
+          0.0,
+          1.45
+        ]
+      },
+      {
+        "name": "central_workpiece",
+        "type": "box",
+        "size": [
+          0.5,
+          0.55,
+          0.65
+        ],
+        "position": [
+          0.1,
+          0.0,
+          0.325
+        ]
+      }
+    ]
+  },
+  "start": [
+    0.3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -2.4,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "goal": [
+    2.4,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -0.3,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "validation_joint_step": 0.01,
+  "extension_range": 0.4,
+  "timing": "Sampler draws during OMPL search only. Total includes simplification and final FCL validation, excludes setup and IK.",
+  "trials": [
+    {
+      "success": true,
+      "direct_valid": false,
+      "message": "rrt_connect; OMPL only; Valid: 656 sampled states; 1994 search draws, 1925.2 draws/s, budget 3.0 s",
+      "seconds": 1.721125215,
+      "learned_samples": 0,
+      "sampled_states": 1994,
+      "samples_per_second": 1925.2186155254349,
+      "search_seconds": 1.035726532,
+      "search_budget_seconds": 3,
+      "backend": "fcl",
+      "device": "cpu",
+      "seed": 301,
+      "budget": 3.0
+    },
+    {
+      "success": true,
+      "direct_valid": false,
+      "message": "rrt_connect; OMPL only; Valid: 656 sampled states; 1994 search draws, 1982.2 draws/s, budget 15.0 s",
+      "seconds": 1.691415484,
+      "learned_samples": 0,
+      "sampled_states": 1994,
+      "samples_per_second": 1982.2213946773743,
+      "search_seconds": 1.005942124,
+      "search_budget_seconds": 15,
+      "backend": "fcl",
+      "device": "cpu",
+      "seed": 301,
+      "budget": 15.0
+    },
+    {
+      "success": false,
+      "direct_valid": false,
+      "message": "OMPL did not find an exact path within its time budget; 7590 search draws, 2506.4 draws/s, budget 3.0 s",
+      "seconds": 3.028478278,
+      "learned_samples": 0,
+      "sampled_states": 7590,
+      "samples_per_second": 2506.4021634772103,
+      "search_seconds": 3.028245072,
+      "search_budget_seconds": 3,
+      "backend": "fcl",
+      "device": "cpu",
+      "seed": 302,
+      "budget": 3.0
+    },
+    {
+      "success": true,
+      "direct_valid": false,
+      "message": "rrt_connect; OMPL only; Valid: 593 sampled states; 7698 search draws, 2742.3 draws/s, budget 15.0 s",
+      "seconds": 3.500184536,
+      "learned_samples": 0,
+      "sampled_states": 7698,
+      "samples_per_second": 2742.2897697297394,
+      "search_seconds": 2.807143171,
+      "search_budget_seconds": 15,
+      "backend": "fcl",
+      "device": "cpu",
+      "seed": 302,
+      "budget": 15.0
+    },
+    {
+      "success": true,
+      "direct_valid": false,
+      "message": "rrt_connect; OMPL only; Valid: 729 sampled states; 1466 search draws, 2104.3 draws/s, budget 3.0 s",
+      "seconds": 1.410414221,
+      "learned_samples": 0,
+      "sampled_states": 1466,
+      "samples_per_second": 2104.2917900909397,
+      "search_seconds": 0.696671444,
+      "search_budget_seconds": 3,
+      "backend": "fcl",
+      "device": "cpu",
+      "seed": 303,
+      "budget": 3.0
+    },
+    {
+      "success": true,
+      "direct_valid": false,
+      "message": "rrt_connect; OMPL only; Valid: 729 sampled states; 1466 search draws, 2332.2 draws/s, budget 15.0 s",
+      "seconds": 1.335884162,
+      "learned_samples": 0,
+      "sampled_states": 1466,
+      "samples_per_second": 2332.2406160298274,
+      "search_seconds": 0.628580083,
+      "search_budget_seconds": 15,
+      "backend": "fcl",
+      "device": "cpu",
+      "seed": 303,
+      "budget": 15.0
+    },
+    {
+      "success": false,
+      "direct_valid": false,
+      "message": "OMPL did not find an exact path within its time budget; 398 search draws, 131.1 draws/s, budget 3.0 s",
+      "seconds": 3.036128812,
+      "learned_samples": 0,
+      "sampled_states": 398,
+      "samples_per_second": 131.09612188576688,
+      "search_seconds": 3.035940303,
+      "search_budget_seconds": 3,
+      "backend": "spheres",
+      "device": "cuda",
+      "seed": 301,
+      "budget": 3.0
+    },
+    {
+      "success": false,
+      "direct_valid": false,
+      "message": "OMPL did not find an exact path within its time budget; 3707 search draws, 245.4 draws/s, budget 15.0 s",
+      "seconds": 15.109163456,
+      "learned_samples": 0,
+      "sampled_states": 3707,
+      "samples_per_second": 245.35084698253888,
+      "search_seconds": 15.108975761,
+      "search_budget_seconds": 15,
+      "backend": "spheres",
+      "device": "cuda",
+      "seed": 301,
+      "budget": 15.0
+    },
+    {
+      "success": false,
+      "direct_valid": false,
+      "message": "OMPL did not find an exact path within its time budget; 338 search draws, 110.6 draws/s, budget 3.0 s",
+      "seconds": 3.056403216,
+      "learned_samples": 0,
+      "sampled_states": 338,
+      "samples_per_second": 110.59340502267678,
+      "search_seconds": 3.056240107,
+      "search_budget_seconds": 3,
+      "backend": "spheres",
+      "device": "cuda",
+      "seed": 302,
+      "budget": 3.0
+    },
+    {
+      "success": false,
+      "direct_valid": false,
+      "message": "OMPL did not find an exact path within its time budget; 3119 search draws, 207.3 draws/s, budget 15.0 s",
+      "seconds": 15.04553503,
+      "learned_samples": 0,
+      "sampled_states": 3119,
+      "samples_per_second": 207.30712070001434,
+      "search_seconds": 15.045310501,
+      "search_budget_seconds": 15,
+      "backend": "spheres",
+      "device": "cuda",
+      "seed": 302,
+      "budget": 15.0
+    },
+    {
+      "success": false,
+      "direct_valid": false,
+      "message": "OMPL did not find an exact path within its time budget; 431 search draws, 143.3 draws/s, budget 3.0 s",
+      "seconds": 3.008849762,
+      "learned_samples": 0,
+      "sampled_states": 431,
+      "samples_per_second": 143.25309802872383,
+      "search_seconds": 3.008660936,
+      "search_budget_seconds": 3,
+      "backend": "spheres",
+      "device": "cuda",
+      "seed": 303,
+      "budget": 3.0
+    },
+    {
+      "success": true,
+      "direct_valid": false,
+      "message": "rrt_connect; OMPL only; Valid: 683 sampled states; 841 search draws, 144.7 draws/s, budget 15.0 s",
+      "seconds": 16.029558858,
+      "learned_samples": 0,
+      "sampled_states": 841,
+      "samples_per_second": 144.70374677178802,
+      "search_seconds": 5.81187439,
+      "search_budget_seconds": 15,
+      "backend": "spheres",
+      "device": "cuda",
+      "seed": 303,
+      "budget": 15.0
+    },
+    {
+      "success": false,
+      "direct_valid": false,
+      "message": "OMPL did not find an exact path within its time budget; 1657 search draws, 549.6 draws/s, budget 3.0 s",
+      "seconds": 3.014860993,
+      "learned_samples": 0,
+      "sampled_states": 1657,
+      "samples_per_second": 549.6417521469691,
+      "search_seconds": 3.014690921,
+      "search_budget_seconds": 3,
+      "backend": "sdf",
+      "device": "cuda",
+      "seed": 301,
+      "budget": 3.0
+    },
+    {
+      "success": true,
+      "direct_valid": false,
+      "message": "rrt_connect; OMPL only; Valid: 690 sampled states; 2772 search draws, 599.7 draws/s, budget 15.0 s",
+      "seconds": 8.35514418,
+      "learned_samples": 0,
+      "sampled_states": 2772,
+      "samples_per_second": 599.7392537532177,
+      "search_seconds": 4.622008619,
+      "search_budget_seconds": 15,
+      "backend": "sdf",
+      "device": "cuda",
+      "seed": 301,
+      "budget": 15.0
+    },
+    {
+      "success": false,
+      "direct_valid": false,
+      "message": "OMPL did not find an exact path within its time budget; 1878 search draws, 618.1 draws/s, budget 3.0 s",
+      "seconds": 3.038354507,
+      "learned_samples": 0,
+      "sampled_states": 1878,
+      "samples_per_second": 618.1468298384267,
+      "search_seconds": 3.03811313,
+      "search_budget_seconds": 3,
+      "backend": "sdf",
+      "device": "cuda",
+      "seed": 302,
+      "budget": 3.0
+    },
+    {
+      "success": true,
+      "direct_valid": false,
+      "message": "rrt_connect; OMPL only; Valid: 865 sampled states; 6763 search draws, 666.1 draws/s, budget 15.0 s",
+      "seconds": 15.430408176,
+      "learned_samples": 0,
+      "sampled_states": 6763,
+      "samples_per_second": 666.1302760718254,
+      "search_seconds": 10.152668694,
+      "search_budget_seconds": 15,
+      "backend": "sdf",
+      "device": "cuda",
+      "seed": 302,
+      "budget": 15.0
+    },
+    {
+      "success": false,
+      "direct_valid": false,
+      "message": "OMPL did not find an exact path within its time budget; 1620 search draws, 536.7 draws/s, budget 3.0 s",
+      "seconds": 3.018418666,
+      "learned_samples": 0,
+      "sampled_states": 1620,
+      "samples_per_second": 536.738896839273,
+      "search_seconds": 3.018227316,
+      "search_budget_seconds": 3,
+      "backend": "sdf",
+      "device": "cuda",
+      "seed": 303,
+      "budget": 3.0
+    },
+    {
+      "success": true,
+      "direct_valid": false,
+      "message": "rrt_connect; OMPL only; Valid: 768 sampled states; 1998 search draws, 543.3 draws/s, budget 15.0 s",
+      "seconds": 7.545952398,
+      "learned_samples": 0,
+      "sampled_states": 1998,
+      "samples_per_second": 543.2623600685247,
+      "search_seconds": 3.677781026,
+      "search_budget_seconds": 15,
+      "backend": "sdf",
+      "device": "cuda",
+      "seed": 303,
+      "budget": 15.0
+    }
+  ],
+  "summary": [
+    {
+      "backend": "fcl",
+      "budget": 3.0,
+      "successes": 2,
+      "trials": 3,
+      "median_draws": 1994,
+      "median_draws_per_second": 2104.2917900909397,
+      "median_search_seconds": 1.035726532
+    },
+    {
+      "backend": "fcl",
+      "budget": 15.0,
+      "successes": 3,
+      "trials": 3,
+      "median_draws": 1994,
+      "median_draws_per_second": 2332.2406160298274,
+      "median_search_seconds": 1.005942124
+    },
+    {
+      "backend": "spheres",
+      "budget": 3.0,
+      "successes": 0,
+      "trials": 3,
+      "median_draws": 398,
+      "median_draws_per_second": 131.09612188576688,
+      "median_search_seconds": 3.035940303
+    },
+    {
+      "backend": "spheres",
+      "budget": 15.0,
+      "successes": 1,
+      "trials": 3,
+      "median_draws": 3119,
+      "median_draws_per_second": 207.30712070001434,
+      "median_search_seconds": 15.045310501
+    },
+    {
+      "backend": "sdf",
+      "budget": 3.0,
+      "successes": 0,
+      "trials": 3,
+      "median_draws": 1657,
+      "median_draws_per_second": 549.6417521469691,
+      "median_search_seconds": 3.018227316
+    },
+    {
+      "backend": "sdf",
+      "budget": 15.0,
+      "successes": 3,
+      "trials": 3,
+      "median_draws": 2772,
+      "median_draws_per_second": 599.7392537532177,
+      "median_search_seconds": 4.622008619
+    }
+  ]
+}

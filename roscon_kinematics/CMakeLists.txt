@@ -232,7 +232,7 @@ if(BUILD_TESTING)
   target_link_libraries(test_mdn_solver mdn_solver)
 endif()
 ament_export_include_directories(include)
-ament_export_libraries(ik_solver kinematics_common)
+ament_export_libraries(ik_solver kinematics_common mdn_solver)
 ament_export_dependencies(yaml-cpp Eigen3 kdl_parser urdf orocos_kdl_vendor
                           orocos_kdl)
 ament_package()

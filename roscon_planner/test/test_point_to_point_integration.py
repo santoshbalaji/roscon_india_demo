@@ -66,6 +66,7 @@ def test_planner():
         for backend in ('spheres', 'sdf', 'fcl'):
             change = SetCollisionBackend.Request()
             change.backend = backend
+            change.device = "cpu" if backend == "fcl" else os.environ.get("ROSCON_TEST_DEVICE", "cpu")
             assert call('backend', change).success
             assert not call('play', Trigger.Request()).success
             checked = call('validate', ValidateTrajectory.Request())
@@ -77,6 +78,8 @@ def test_planner():
                 result = call('plan', request)
                 assert result.success, result.message
                 assert call('validate', ValidateTrajectory.Request()).valid
+        invalid_device = SetCollisionBackend.Request(backend="fcl", device="invalid")
+        assert not call("backend", invalid_device).success
         bad = SetCollisionBackend.Request()
         bad.backend = 'unknown'
         assert not call('backend', bad).success

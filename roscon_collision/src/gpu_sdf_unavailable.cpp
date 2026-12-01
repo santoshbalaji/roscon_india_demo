@@ -7,7 +7,7 @@ void GpuSdf::initialize(const std::vector<SdfObject> &, const std::vector<SdfTri
 {
   throw std::runtime_error("CUDA SDF support was not built. Rebuild with ROSCON_ENABLE_CUDA=ON.");
 }
-SdfResults GpuSdf::check(const std::vector<Sphere> &)
+SdfResults GpuSdf::check(const std::vector<Sphere> &, bool)
 {
   throw std::runtime_error("CUDA SDF support was not built.");
 }

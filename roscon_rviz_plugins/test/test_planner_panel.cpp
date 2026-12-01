@@ -187,7 +187,6 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   EXPECT_TRUE(tabs->widget(0)->isAncestorOf(plan_button));
   const double point_draft = panel.findChild<QDoubleSpinBox *>("target_1")->value();
   tabs->setCurrentIndex(1);
-  panel.findChild<QComboBox *>("surface_ik_method")->setCurrentIndex(1);
   plan_button = panel.findChild<QPushButton *>("plan_surface");
   demo_button = panel.findChild<QPushButton *>("surface_demo_target");
   EXPECT_TRUE(tabs->widget(1)->isAncestorOf(plan_button));
@@ -243,7 +242,7 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   EXPECT_GT(surface_time->text().split(' ').front().toDouble(), 0.0);
   EXPECT_EQ(point_time->text(), completed_point_time);
   EXPECT_EQ(point_status->text(), "Succeeded: validated");
-  EXPECT_EQ(surface_request.ik_method, "mdn");
+  EXPECT_EQ(surface_request.ik_method, "ipopt");
   EXPECT_TRUE(surface_request.start.name.empty());
   EXPECT_EQ(surface_request.waypoints.header.frame_id, "base_link");
   ASSERT_EQ(surface_request.waypoints.poses.size(), 2u);
@@ -255,7 +254,6 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   EXPECT_FALSE(panel.findChild<QPushButton *>("play_path")->isEnabled());
   tabs->setCurrentIndex(1);
   EXPECT_TRUE(panel.findChild<QPushButton *>("play_path")->isEnabled());
-  panel.findChild<QComboBox *>("surface_ik_method")->setCurrentIndex(0);
   plan_button->click();
   ASSERT_TRUE(wait([&]() {return surface_plans == 2 && plan_button->isEnabled();}));
   EXPECT_TRUE(surface_status->text().startsWith("Failed:"));

@@ -56,7 +56,7 @@ void PlannerPanel::planSurface()
 {
   if (busy_ || !surface_client_->service_is_ready() || waypoints_.empty()) {return;}
   auto request = std::make_shared<roscon_msgs::srv::PlanSurface::Request>();
-  request->ik_method = surface_ik_->currentData().toString().toStdString();
+  request->ik_method = "ipopt";
   request->waypoints.header.frame_id = waypoint_frame_;
   request->waypoints.poses = waypoints_;
   if (bothArms()) {

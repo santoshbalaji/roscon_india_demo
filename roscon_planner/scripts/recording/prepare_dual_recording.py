@@ -12,7 +12,7 @@ scene=yaml.safe_load(scene_file.read_text())
 (OUT/'scene.yaml').write_text(yaml.safe_dump(world_environment(scene)))
 (OUT/'arm_scene.yaml').write_text(yaml.safe_dump(dict(scene,objects=[])))
 p=yaml.safe_load((ROOT/'config/point_to_point.yaml').read_text())['roscon_planner']['ros__parameters']
-p.update(urdf_file=str(urdf),environment_file=str(OUT/'arm_scene.yaml'),dual_environment_file=str(OUT/'scene.yaml'),cell_urdf_file=str(OUT/'cell.urdf'),dual_robot=True,surface_validation_joint_step=0.01,collision_device=os.environ.get('SHOWCASE_COLLISION_DEVICE','cuda'),mdn_device='cpu',initial_joints=[.3,0.,0.,0.,0.,0.,-2.4,0.,0.,0.,0.,0.],planning_seconds=float(os.environ.get("DUAL_SEARCH_SECONDS","30")))
+p.update(urdf_file=str(urdf),environment_file=str(OUT/'arm_scene.yaml'),dual_environment_file=str(OUT/'scene.yaml'),cell_urdf_file=str(OUT/'cell.urdf'),dual_robot=True,surface_validation_joint_step=0.01,collision_device=os.environ.get('SHOWCASE_COLLISION_DEVICE','cuda'),initial_joints=[.3,0.,0.,0.,0.,0.,-2.4,0.,0.,0.,0.,0.],planning_seconds=float(os.environ.get("DUAL_SEARCH_SECONDS","30")))
 (OUT/'parameters.yaml').write_text(yaml.safe_dump({'roscon_planner':{'ros__parameters':p}}))
 # Display-only color and canonical first-arm TF alias; collision geometry is unchanged.
 display=ET.fromstring(xml)

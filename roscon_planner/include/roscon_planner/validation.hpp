@@ -25,6 +25,10 @@ public:
     const std::string & base, const std::string & tip,
     const roscon_kinematics::Settings & settings, const std::string & device);
   bool validState(const Eigen::VectorXd & q, const std::string & backend, std::string & reason);
+  void setCollisionDevice(const std::string & device) {
+    const std::lock_guard<std::mutex> lock(collision_mutex_);
+    scene_.setDevice(device);
+  }
   double clearance(const Eigen::VectorXd & q, const std::string & backend);
   const roscon_kinematics::Robot & robot() const {return robot_;}
   visualization_msgs::msg::MarkerArray environmentMarkers() const

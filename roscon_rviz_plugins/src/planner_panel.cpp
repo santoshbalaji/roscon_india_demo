@@ -167,17 +167,6 @@ PlannerPanel::PlannerPanel(QWidget *parent)
   }
   waypoint_layout->addLayout(row);
   tab_layouts[1]->addWidget(waypoint_controls_);
-  auto *surface_method = new QFormLayout();
-  surface_ik_ = new QComboBox(content);
-  surface_ik_->setObjectName("surface_ik_method");
-  surface_ik_->addItem("IPOPT", "ipopt");
-  surface_ik_->addItem("MDN + DLS", "mdn");
-  surface_method->addRow("IK method", surface_ik_);
-  tab_layouts[1]->addLayout(surface_method);
-  connect(surface_ik_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this]() {
-      surface_dirty_ = true;
-      if (node_) {updateControls();}
-  });
   auto *algorithms = new QFormLayout();
   algorithm_ = new QComboBox(content);
   algorithm_->setObjectName("planning_algorithm");
@@ -539,7 +528,6 @@ void PlannerPanel::updateControls()
   plans_[1]->setEnabled(connected && !busy_ && surface_client_->service_is_ready() &&
       !waypoints_.empty());
   tabs_->tabBar()->setEnabled(!busy_);
-  surface_ik_->setEnabled(connected && !busy_);
   waypoint_controls_->setEnabled(connected && !busy_);
   const int selected = waypoint_list_->currentRow();
   add_waypoint_->setEnabled(waypoints_.size() < 1000);
@@ -607,7 +595,7 @@ void PlannerPanel::startPlanning(int tab)
 {
   const QString method = tab == 0 ?
     QString("%1 + %2").arg(algorithm_->currentText(), optimizer_->currentText()) :
-    QString("Surface / %1").arg(surface_ik_->currentText());
+    QString("Surface / IPOPT");
   const QString robot = active_robot_.empty() ? "Single arm" :
     bothArms() ? "Both arms" : QString::fromStdString(active_robot_);
   // Snapshot the submitted options; subsequent selector changes must not relabel results.

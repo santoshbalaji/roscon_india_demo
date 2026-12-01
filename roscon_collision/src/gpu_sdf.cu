@@ -12,7 +12,7 @@ namespace roscon_collision
 __global__ void collideSdf(
   const Sphere *spheres, const SdfObject *objects,
   const SdfTriangle *triangles, double *distances,
-  unsigned char *collisions, int sphere_count, int object_count)
+  unsigned char *collisions, int sphere_count, int object_count, bool collision_only)
 {
   const int index = blockIdx.x * blockDim.x + threadIdx.x;
   if (index >= sphere_count * object_count) {
@@ -20,7 +20,7 @@ __global__ void collideSdf(
   }
   const Sphere & sphere = spheres[index / object_count];
   const SdfObject & object = objects[index % object_count];
-  const double distance = sphereCenterDistance(sphere, object, triangles);
+  const double distance = sphereCenterDistance(sphere, object, triangles, collision_only);
   distances[index] = distance;
   collisions[index] = distance <= sphere.radius;
 }
@@ -99,7 +99,7 @@ void GpuSdf::initialize(
   }
 }
 
-SdfResults GpuSdf::check(const std::vector<Sphere> & spheres)
+SdfResults GpuSdf::check(const std::vector<Sphere> & spheres, bool collision_only)
 {
   if (sphere_count_ == 0 || static_cast<int>(spheres.size()) != sphere_count_) {
     throw std::runtime_error("SDF backend is not initialized or sphere count changed");
@@ -116,7 +116,7 @@ SdfResults GpuSdf::check(const std::vector<Sphere> & spheres)
       "Upload robot spheres for SDF");
   const int threads = 256;
   collideSdf<<<(pair_count + threads - 1) / threads, threads>>>(
-    spheres_, objects_, triangles_, distances_, collisions_, sphere_count_, object_count_);
+    spheres_, objects_, triangles_, distances_, collisions_, sphere_count_, object_count_, collision_only);
   requireCuda(cudaGetLastError(), "Launch sphere-SDF kernel");
   requireCuda(cudaDeviceSynchronize(), "Complete sphere-SDF checks");
   requireCuda(cudaMemcpy(results.distances.data(), distances_, pair_count * sizeof(double),

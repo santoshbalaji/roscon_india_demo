@@ -1,4 +1,6 @@
 Panels:
+- Class: roscon_rviz_plugins/ComputePanel
+  Name: Collision computation
 - Class: rviz_common/Displays
   Name: Displays
 Visualization Manager:
@@ -12,6 +14,7 @@ Visualization Manager:
     Name: Grid
     Enabled: true
     Cell Size: 0.25
+    Plane Cell Count: 24
   - Class: rviz_default_plugins/RobotModel
     Name: Robot
     Enabled: true
@@ -44,12 +47,12 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 5.2
-      Pitch: 0.4
-      Yaw: 2.6
+      Distance: 3.4
+      Pitch: 0.45
+      Yaw: 1.25
       Focal Point:
         X: 1.0
-        Y: 0.8
+        Y: 0.45
         Z: 0.6
 Window Geometry:
   Width: 1400

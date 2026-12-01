@@ -1,4 +1,6 @@
 string backend
+# Empty preserves the selected device. FCL always executes on CPU.
+string device
 ---
 bool success
 string message

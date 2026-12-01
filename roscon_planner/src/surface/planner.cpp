@@ -68,7 +68,7 @@ SurfacePlanner::SurfacePlanner(
 SurfaceResult SurfacePlanner::plan(
   const Eigen::VectorXd & start,
   const std::vector<Target> & waypoints,
-  const std::string & backend, const SurfaceIkMethod & method)
+  const std::string & backend)
 {
   SurfaceResult result;
   std::string reason;
@@ -88,7 +88,6 @@ SurfaceResult SurfacePlanner::plan(
     }
   }
   Progress progress;
-  progress.method = method;
   progress.path.push_back(start);
   progress.backend = backend;
   Target from = robot().pose(start);
@@ -165,8 +164,7 @@ bool SurfacePlanner::solveFromSeed(
     return false;
   }
   ++progress.ik_calls;
-  const auto solved = progress.method.solve ? progress.method.solve(target, seed) :
-    roscon_kinematics::solve(robot(), target, seed, ik_);
+  const auto solved = roscon_kinematics::solve(robot(), target, seed, ik_);
   if (!solved.accepted || !solved.target_reached) {
     progress.reason = "IK did not reach pose with valid constraints";
     return false;
@@ -195,16 +193,12 @@ bool SurfacePlanner::advance(const Target & a, const Target & b, int depth, Prog
   double best = std::numeric_limits<double>::infinity();
   Eigen::VectorXd nearest;
   Path seeds;
-  if (progress.method.proposals) {
-    seeds = progress.method.proposals(b, previous);
-  } else {
-    for (Eigen::Index joint = 0; joint < previous.size(); ++joint) {
-      for (double sign : {-1.0, 1.0}) {
-        Eigen::VectorXd seed = previous;
-        seed[joint] = std::clamp(seed[joint] + sign * settings_.max_joint_step * 0.5,
-                                 robot().lower[joint], robot().upper[joint]);
-        seeds.push_back(seed);
-      }
+  for (Eigen::Index joint = 0; joint < previous.size(); ++joint) {
+    for (double sign : {-1.0, 1.0}) {
+      Eigen::VectorXd seed = previous;
+      seed[joint] = std::clamp(seed[joint] + sign * settings_.max_joint_step * 0.5,
+                             robot().lower[joint], robot().upper[joint]);
+      seeds.push_back(seed);
     }
   }
   for (const auto & seed : seeds) {

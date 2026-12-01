@@ -19,8 +19,6 @@ def test_surface_preview():
         os.environ['PLANNER_EXECUTABLE'], '--ros-args',
         '-p', 'urdf_file:=' + os.environ['PLANNER_URDF'],
         '-p', 'environment_file:=' + os.environ['PLANNER_ENVIRONMENT'],
-        '-p', 'learned_model:=' + os.environ['MDN_MODEL'],
-        '-p', 'mdn_device:=' + os.environ.get('ROSCON_TEST_DEVICE', 'cpu'),
         '-p', 'initial_joints:=[0.0, -0.2, -0.6, -1.0, 1.0, 0.0]',
         '-p', 'collision_device:=' + os.environ.get('ROSCON_TEST_DEVICE', 'cpu'),
     ])
@@ -64,7 +62,7 @@ def test_surface_preview():
             set_message_fields(request, yaml.safe_load(stream))
         # Empty start is the RViz contract: the backend uses its displayed state.
         request.start = JointState()
-        request.ik_method = "mdn"
+        request.ik_method = "ipopt"
         result = call('plan', request)
         assert result.success, result.message
         assert list(result.trajectory.points[0].positions) == initial

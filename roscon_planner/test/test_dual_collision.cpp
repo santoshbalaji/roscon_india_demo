@@ -1,5 +1,5 @@
 #include <roscon_collision/scene_checker.hpp>
-#include <roscon_kinematics/learned_seeds.hpp>
+#include <roscon_kinematics/kinematics.hpp>
 #include <fstream>
 #include <gtest/gtest.h>
 #include <cstdlib>
@@ -27,9 +27,6 @@ TEST(DualCollision, FrozenOtherArmMatchesFullRobotCollisionChecks) {
       const auto stem = "arm"+std::to_string(active)+"_"+std::to_string(state);
       const auto xml = read(stem+".urdf");
       roscon_kinematics::Robot robot(xml, "base_link", "flange", .01);
-      // The fixed other robot does not change the active chain's learned model identity.
-      roscon_kinematics::LearnedSeeds mdn(MDN_MODEL, robot,
-        roscon_kinematics::chain_signature(xml, "base_link", "flange"), "cpu");
       roscon_collision::SceneChecker snapshot(xml, std::string(DUAL_FIXTURES)+"/"+stem+".yaml", .06, device);
       for (double offset : {0., -.3, .3}) {
         auto a = active == 0 ? left : right; a[0] += offset;

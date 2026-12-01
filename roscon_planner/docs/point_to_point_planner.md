@@ -74,3 +74,30 @@ velocity-limit validation is performed. No hardware commands are sent.
 
 
 See the [package README](../README.md) for setup and the RViz workflow.
+
+## Traditional RRTConnect sampling budget
+
+RRTConnect has no timer-based sampling frequency: it draws targets continuously
+while growing its trees and checking edges. `rrt_connect_seconds: 15.0` in
+`config/point_to_point.yaml` now overrides the general `planning_seconds: 3.0`
+for RRTConnect. RRTstar and PRM retain the general budget. Set the override to
+`0.0` to use the general budget, or another positive value up to `30.0` seconds.
+Restart the demo after changing the configuration. A successful RRTConnect search
+still stops at its first solution; this is a maximum search time, not a delay.
+
+For a traditional test, use the ordinary planner panel, select **RRTConnect** and
+**None (OMPL only)**. The planner uses uniform OMPL sampling. Extension range (0.4 rad in joint-space Euclidean
+distance), collision resolution, joint limits and final validation are unchanged.
+
+The result message reports **search draws**, **draws/s**, and the selected budget.
+These count calls to the OMPL search sampler, not tree nodes, interpolated
+trajectory points or collision checks. Counts are captured before simplification.
+Simplification tries up to eight checked vertex shortcuts within a 150 ms budget.
+The deadline is checked inside edge validation too, so slow collision backends
+cannot spend seconds on a single unfinished shortcut. The original valid path
+is retained where shortcuts cannot finish. Final validation remains unrestricted.
+Increasing the budget allows more total draws on difficult searches; it does not
+promise higher draws per second or a solution.
+
+[Traditional 3 s versus 15 s comparison](dual_arm_study/traditional_sampling_budget.md)
+uses identical joint queries, collision geometry and seeds, without cVAE or CHOMP.

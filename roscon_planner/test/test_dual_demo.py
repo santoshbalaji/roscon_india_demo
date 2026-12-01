@@ -31,7 +31,6 @@ def test_dual_demo(tmp_path):
                 "dual_demo.launch.py",
                 "rviz:=false",
                 "collision_device:=" + device,
-                "mdn_device:=" + device,
             ],
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -174,17 +173,16 @@ def test_dual_demo(tmp_path):
                     assert call(
                         "backend", SetCollisionBackend.Request(backend=backend)
                     ).success
-                    for method in ("ipopt", "mdn"):
-                        request = PlanSurface.Request(ik_method=method)
-                        request.waypoints.header.frame_id = "base_link"
-                        for offset in (0.01, 0.02):
-                            pose = copy.deepcopy(received["pose"].pose)
-                            pose.position.y += offset
-                            request.waypoints.poses.append(pose)
-                        result = call("surface", request)
-                        assert (
-                            result.success
-                        ), f"{robot} {backend} {method}: {result.message}"
+                    request = PlanSurface.Request(ik_method="ipopt")
+                    request.waypoints.header.frame_id = "base_link"
+                    for offset in (0.01, 0.02):
+                        pose = copy.deepcopy(received["pose"].pose)
+                        pose.position.y += offset
+                        request.waypoints.poses.append(pose)
+                    result = call("surface", request)
+                    assert (
+                        result.success
+                    ), f"{robot} {backend} IPOPT: {result.message}"
                 preview(result, robot, other)
             # Switching while a stored plan exists clears playback and preserves both poses.
             positions = list(received["joints"].position)
@@ -230,22 +228,21 @@ def test_dual_demo(tmp_path):
                 assert call(
                     "backend", SetCollisionBackend.Request(backend=backend)
                 ).success
-                for method in ("ipopt", "mdn"):
-                    request = PlanSurface.Request(ik_method=method)
-                    request.waypoints.header.frame_id = "base_link"
-                    request.second_waypoints.header.frame_id = "robot_2_base_link"
-                    for offset in (0.01, 0.02):
-                        first = copy.deepcopy(received["pose"].pose)
-                        second = copy.deepcopy(received["second_pose"].pose)
-                        first.position.y += offset
-                        second.position.y -= offset
-                        request.waypoints.poses.append(first)
-                        request.second_waypoints.poses.append(second)
-                    result = call("surface", request)
-                    assert (
-                        result.success
-                    ), f"12 DOF {backend} {method}: {result.message}"
-                    assert all(len(p.positions) == 12 for p in result.trajectory.points)
+                request = PlanSurface.Request(ik_method="ipopt")
+                request.waypoints.header.frame_id = "base_link"
+                request.second_waypoints.header.frame_id = "robot_2_base_link"
+                for offset in (0.01, 0.02):
+                    first = copy.deepcopy(received["pose"].pose)
+                    second = copy.deepcopy(received["second_pose"].pose)
+                    first.position.y += offset
+                    second.position.y -= offset
+                    request.waypoints.poses.append(first)
+                    request.second_waypoints.poses.append(second)
+                result = call("surface", request)
+                assert (
+                    result.success
+                ), f"12 DOF {backend} IPOPT: {result.message}"
+                assert all(len(p.positions) == 12 for p in result.trajectory.points)
             assert call("play", Trigger.Request()).success
             final = list(result.trajectory.points[-1].positions)
             wait(

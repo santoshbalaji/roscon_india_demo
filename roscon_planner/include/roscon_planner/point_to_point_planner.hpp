@@ -8,12 +8,16 @@ struct PointToPointSettings
 {
   std::string collision_device = "cpu"; // ROS nodes explicitly default to CUDA.
   double planning_seconds = 3.0;
+  double rrt_connect_seconds = 0.0; // Zero uses planning_seconds; maximum 30 seconds.
   double joint_step = 0.03;
   int chomp_iterations = 5;
   double clearance_margin = 0.03;
 };
 struct PointToPointResult
 {
+  size_t sampled_states = 0; // Search sampler draws, not collision checks or tree nodes.
+  double samples_per_second = 0.0;
+  double search_budget_seconds = 0.0;
   bool success = false;
   bool refined = false;
   Path path;
@@ -45,6 +49,7 @@ public:
     const Eigen::VectorXd & start, const roscon_kinematics::Target & target,
     const std::string & backend, const std::string & algorithm = "rrt_connect",
     const std::string & optimizer = "chomp");
+  void setCollisionDevice(const std::string & device) {validator_.setCollisionDevice(device);}
   const roscon_kinematics::Robot & robot() const
   {
     return validator_.robot();

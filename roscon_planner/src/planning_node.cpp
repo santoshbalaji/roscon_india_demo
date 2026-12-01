@@ -1,6 +1,5 @@
 #include "roscon_planner/dual_planner.hpp"
 #include "roscon_planner/point_to_point_planner.hpp"
-#include "common/surface_ik.hpp"
 #include "common/surface_messages.hpp"
 #include <algorithm>
 #include <chrono>
@@ -34,9 +33,11 @@ public:
     }
     PointToPointSettings settings;
     settings.collision_device = declare_parameter<std::string>("collision_device", "cuda");
+    device_ = settings.collision_device;
     RCLCPP_INFO(get_logger(), "[Collision] sphere/SDF device=%s; FCL and clearance=cpu",
         settings.collision_device.c_str());
     settings.planning_seconds = declare_parameter("planning_seconds", settings.planning_seconds);
+    settings.rrt_connect_seconds = declare_parameter("rrt_connect_seconds", settings.rrt_connect_seconds);
     settings.joint_step = declare_parameter("validation_joint_step", settings.joint_step);
     settings.chomp_iterations = declare_parameter("chomp_iterations", settings.chomp_iterations);
     settings.clearance_margin = declare_parameter("clearance_margin", settings.clearance_margin);
@@ -79,16 +80,15 @@ public:
       throw std::runtime_error("surface_max_output_points must be <= 10000");
     }
     surface_ = std::make_unique<SurfacePlanner>(xml, environment, base_, tip, ik, surface);
-    surface_ik_ = std::make_unique<SurfaceIk>(*this, xml, base_, tip, surface_->robot(), ik);
     if (declare_parameter("dual_robot", false)) {
       const auto cell_file = declare_parameter<std::string>("cell_urdf_file", "");
       std::ifstream cell_input(cell_file);
       if (!cell_input) {throw std::runtime_error("Cannot open dual robot model");}
       const std::string cell_xml((std::istreambuf_iterator<char>(cell_input)),
         std::istreambuf_iterator<char>());
+      const auto dual_environment = declare_parameter<std::string>("dual_environment_file", environment);
       dual_ = std::make_unique<DualPlanner>(xml, cell_xml,
-        declare_parameter<std::string>("dual_environment_file", environment), ik, settings,
-          surface);
+        dual_environment, ik, settings, surface, tip);
     }
     const auto initial =
       declare_parameter<std::vector<double>>("initial_joints",
@@ -114,6 +114,7 @@ public:
     demo_pub_ = create_publisher<geometry_msgs::msg::PoseStamped>("planner/demo_target",
                                                                   rclcpp::QoS(1).transient_local());
     status_pub_ = create_publisher<std_msgs::msg::String>("planner/status", 10);
+    device_pub_ = create_publisher<std_msgs::msg::String>("planner/device", rclcpp::QoS(1).transient_local());
     backend_pub_ = create_publisher<std_msgs::msg::String>("planner/backend",
                                                            rclcpp::QoS(1).transient_local());
     trajectory_pub_ = create_publisher<trajectory_msgs::msg::JointTrajectory>(
@@ -223,7 +224,9 @@ public:
           const auto targets = surfaceTargets(request->waypoints, base_, response->failed_waypoint);
           status_ = "Surface planning with " + backend_ + "...";
           publishState();
-          const auto method = surface_ik_->method(request->ik_method);
+          if (!request->ik_method.empty() && request->ik_method != "ipopt") {
+            throw std::runtime_error("Surface IK supports ipopt only");
+          }
           SurfaceResult result;
           if (dual_) {
             const auto second = surfaceTargets(request->second_waypoints, "robot_2_base_link",
@@ -233,9 +236,9 @@ public:
             }
             std::vector<PosePair> pairs;
             for (size_t i = 0; i < targets.size(); ++i) {pairs.push_back({targets[i], second[i]});}
-            result = dual_->surface(current_, pairs, backend_, method);
+            result = dual_->surface(current_, pairs, backend_);
           } else {
-            result = surface_->plan(current_, targets, backend_, method);
+            result = surface_->plan(current_, targets, backend_);
           }
           response->success = result.success;
           response->message = result.message;
@@ -267,11 +270,32 @@ public:
           response->message = "Choose fcl, spheres, or sdf";
           return;
         }
+        const auto selected = request->device.empty() ? device_ : request->device;
+        if (selected != "cpu" && selected != "cuda") {
+          response->success = false; response->message = "Choose cpu or cuda"; return;
+        }
         playing_ = false;
         valid_ = false;
-        backend_ = request->backend;
-        response->success = true;
-        response->message = "Backend: " + backend_ + ". Validate the stored path or plan again.";
+        try {
+          if (selected == "cuda" && request->backend != "fcl") {roscon_collision::GpuSpheres::deviceName();}
+          planner_->setCollisionDevice(selected);
+          surface_->setCollisionDevice(selected);
+          if (dual_) {dual_->setCollisionDevice(selected);}
+          // Exercise the requested backend now to report CUDA initialization errors.
+          std::string reason;
+          validState(current_, request->backend, reason);
+          device_ = selected;
+          backend_ = request->backend;
+          set_parameter(rclcpp::Parameter("collision_device", device_));
+          response->success = true;
+          response->message = "Backend: " + backend_ + " / " + (backend_ == "fcl" ? "cpu" : device_) +
+            ". Validate the stored path or plan again.";
+        } catch (const std::exception & error) {
+          planner_->setCollisionDevice(device_);
+          surface_->setCollisionDevice(device_);
+          if (dual_) {dual_->setCollisionDevice(device_);}
+          response->success = false; response->message = error.what();
+        }
         status_ = response->message;
         publishPath();
         publishState();
@@ -627,16 +651,17 @@ private:
     std_msgs::msg::String backend;
     backend.data = backend_;
     backend_pub_->publish(backend);
+    backend.data = device_;
+    device_pub_->publish(backend);
   }
   std::unique_ptr<DualPlanner> dual_;
   geometry_msgs::msg::Pose second_target_;
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr second_pose_pub_,
     second_target_pub_, second_demo_pub_;
-  std::unique_ptr<SurfaceIk> surface_ik_;
   std::unique_ptr<PointToPointPlanner> planner_;
   std::unique_ptr<SurfacePlanner> surface_;
   std::unique_ptr<interactive_markers::InteractiveMarkerServer> server_;
-  std::string base_, backend_, status_;
+  std::string base_, backend_, device_, status_;
   Eigen::VectorXd home_, current_;
   geometry_msgs::msg::Pose target_;
   Path path_;
@@ -646,7 +671,7 @@ private:
   std::chrono::steady_clock::time_point last_tick_;
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_pub_;
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr pose_pub_, target_pub_, demo_pub_;
-  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_pub_, backend_pub_;
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_pub_, backend_pub_, device_pub_;
   rclcpp::Publisher<trajectory_msgs::msg::JointTrajectory>::SharedPtr trajectory_pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr markers_pub_, environment_pub_;
   rclcpp::Service<roscon_msgs::srv::PlanPointToPoint>::SharedPtr plan_service_;

@@ -3,13 +3,6 @@
 
 namespace roscon_planner
 {
-// The ROS node supplies the chosen method; trajectory code does not depend on MDN.
-struct SurfaceIkMethod
-{
-  std::function<roscon_kinematics::Result(const roscon_kinematics::Target &,
-    const Eigen::VectorXd &)> solve;
-  std::function<Path(const roscon_kinematics::Target &, const Eigen::VectorXd &)> proposals;
-};
 struct SurfaceSettings
 {
   std::string collision_device = "cpu";
@@ -53,8 +46,8 @@ public:
   SurfaceResult plan(
     const Eigen::VectorXd & start,
     const std::vector<roscon_kinematics::Target> & waypoints,
-    const std::string & backend = "fcl",
-    const SurfaceIkMethod & method = {});
+    const std::string & backend = "fcl");
+  void setCollisionDevice(const std::string & device) {validator_.setCollisionDevice(device);}
   const roscon_kinematics::Robot & robot() const {return validator_.robot();}
 
 private:
@@ -62,7 +55,6 @@ private:
   struct Progress
   {
     Path path;
-    SurfaceIkMethod method;
     size_t ik_calls = 0;
     std::string backend, reason;
   };

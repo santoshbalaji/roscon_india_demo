@@ -78,7 +78,7 @@ private:
   int64_t robot_changed_at_ = 0;
   rclcpp::Client<roscon_msgs::srv::SelectRobot>::SharedPtr robot_client_;
   rclcpp::Subscription<roscon_msgs::msg::RobotSelection>::SharedPtr robot_sub_;
-  QComboBox *backend_, *algorithm_, *optimizer_, *surface_ik_;
+  QComboBox *backend_, *algorithm_, *optimizer_;
   QLabel *status_, *feedback_, *current_label_, *joints_label_;
   QPushButton *validate_, *play_, *stop_, *reset_;
   QTimer *timer_;

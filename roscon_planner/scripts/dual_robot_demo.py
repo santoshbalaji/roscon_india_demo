@@ -47,14 +47,14 @@ class DualRobotDemo(Node):
             environment_file="",
             planner_parameters="",
             collision_device="cuda",
-            mdn_device="cuda",
-            surface_ik_method="ipopt",
-            learned_model="",
         )
         self.options = {
             key: self.declare_parameter(key, value).value
             for key, value in values.items()
         }
+        self.device_subscription = self.create_subscription(
+            String, "planner/device", lambda msg: self.options.update(collision_device=msg.data),
+            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.xml = Path(self.options["urdf_file"]).read_text()
         self.scene = yaml.safe_load(Path(self.options["environment_file"]).read_text())
         self.settings = yaml.safe_load(
@@ -63,7 +63,10 @@ class DualRobotDemo(Node):
         # Slightly bend the shoulder, elbow and wrist instead of starting straight.
         self.initial_joints = np.array([0.0, -0.1, -0.15, 0.0, 0.15, 0.0])
         self.positions = [self.initial_joints.copy(), self.initial_joints.copy()]
-        self.active = 0
+        initial_robot = self.declare_parameter("initial_robot", "robot_1").value
+        if initial_robot not in MODES:
+            raise ValueError("initial_robot must be robot_1, robot_2 or both")
+        self.active = MODES.index(initial_robot)
         self.generation = 0
         self.process = None
         self.subscription = None
@@ -124,17 +127,7 @@ class DualRobotDemo(Node):
         (directory / "arm_scene.yaml").write_text(yaml.safe_dump(arm_scene))
         settings = dict(self.settings)
         settings.update(
-            {
-                key: self.options[key]
-                for key in (
-                    "collision_device",
-                    "mdn_device",
-                    "surface_ik_method",
-                    "learned_model",
-                )
-            }
-        )
-        settings.update(
+            collision_device=self.options["collision_device"],
             urdf_file=str(directory / "robot.urdf"),
             environment_file=str(
                 directory / ("arm_scene.yaml" if together else "scene.yaml")
@@ -301,7 +294,7 @@ class DualRobotDemo(Node):
             message.name.extend(robot + "_" + name for name in JOINTS)
             message.position.extend(positions.tolist())
         self.joints_pub.publish(message)
-        # The planner and MDN use canonical base_link coordinates. RViz displays
+        # The planner uses canonical base_link coordinates. RViz displays
         # that moving reference frame at the selected robot's fixed world mount.
         transform = TransformStamped()
         transform.header.stamp = stamp
