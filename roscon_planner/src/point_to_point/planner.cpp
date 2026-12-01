@@ -19,10 +19,7 @@ PointToPointPlanner::PointToPointPlanner(
     settings_.clearance_margin > 0.3 || !std::isfinite(settings_.joint_step) ||
     settings_.joint_step < 0.001 || settings_.joint_step > 0.1 ||
     !std::isfinite(settings_.planning_seconds) || settings_.planning_seconds <= 0.0 ||
-    settings_.planning_seconds > 30.0 || settings_.stomp_iterations < 1 ||
-    settings_.stomp_iterations > 100 || settings_.stomp_rollouts < 2 ||
-    settings_.stomp_rollouts > 30 || !std::isfinite(settings_.noise_stddev) ||
-    settings_.noise_stddev <= 0.0 || settings_.noise_stddev > 0.5)
+    settings_.planning_seconds > 30.0)
   {
     throw std::runtime_error("Invalid planner settings");
   }
@@ -33,7 +30,7 @@ bool PointToPointPlanner::knownAlgorithm(const std::string & algorithm)
 }
 bool PointToPointPlanner::knownOptimizer(const std::string & optimizer)
 {
-  return optimizer == "none" || optimizer == "stomp" || optimizer == "chomp";
+  return optimizer == "none" || optimizer == "chomp";
 }
 Validation PointToPointPlanner::validate(const Path & path, const std::string & backend)
 {

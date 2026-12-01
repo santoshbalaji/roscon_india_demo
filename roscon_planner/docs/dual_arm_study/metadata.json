@@ -1,0 +1,37 @@
+{
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Core(TM) Ultra 9 290HX Plus",
+  "gpu": "NVIDIA GeForce RTX 5080 Laptop GPU, 595.99.02",
+  "budget": 3.0,
+  "seeds": "11,29,47",
+  "serial": true,
+  "environment": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "build_type": "Release",
+  "date": "2026-12-01",
+  "source_sha256": {
+    "roscon_india_demo/roscon_planner/src/planning_node.cpp": "b269d03171bfcc52cdc1ecaafccb1796dd56eb0d3deaa5c3fbf22a8e9040b3c1",
+    "roscon_india_demo/roscon_planner/src/dual/planner.cpp": "a5c760993250a27a9e93fbdc71b48cf9774b9a5c1a2abf2719542e230fa46966",
+    "roscon_india_demo/roscon_planner/src/dual/surface.cpp": "5134ab7d56ef0b6757db85bc4f9b65a6f182b2478b2a3bebc2af800fe4a746f1",
+    "roscon_india_demo/roscon_planner/src/common/validation.cpp": "f1b83a1f344c6028f9d1c86cad22df4f5379eb22d2da8dcccdecb3ddad735f51",
+    "roscon_india_demo/roscon_planner/src/point_to_point/planner.cpp": "a66547877241df8f1a597aa7df75e479ddee327d9235017565cda1528385da65",
+    "roscon_india_demo/roscon_planner/src/point_to_point/chomp_refinement.cpp": "f52031255116a77b2dd3cc87d56583095af6b7c859dcb78025e26c17296e02c9",
+    "roscon_india_demo/roscon_planner/src/point_to_point/joint_sampling.cpp": "d3d17c3488673b7b1bed96158016705b87499853da0795e7ded37bdd39193c0e",
+    "roscon_india_demo/roscon_planner/src/surface/planner.cpp": "7c5181457909d58b1f875957e864acabbf07c63f31b5e16b58a9eeb3adaf4eaf",
+    "roscon_india_demo/roscon_planner/src/surface/timing.cpp": "f210e467663191a66ea223176a497210efd6f700b1c5570f61a0d830fe24ea09"
+  },
+  "fixture_sha256": {
+    "scenarios.yaml": "4a90e8e869441964578a2fd96115ccc7888429caea28ef1943da54b0b5f6a997",
+    "arm.urdf": "a2eb40c999e118cf498eed2bd63897a4b527c1ea3a07f36c143d4c233b94595c",
+    "clear.yaml": "e661de91f5b44d666467991faeec71fc3761a35e3db4799bf05ca13f99604e46",
+    "cell.urdf": "8b4c800f9d3bc169f519ee2c2e42b6232148ab92e4ed083d3919a1713f1d3feb",
+    "obstacle.yaml": "0095722aeda7b862b39e6a56e2d84b2c49cf776daa54cafdf994fdaccfd40f72"
+  },
+  "binary_sha256": {
+    "dual_benchmark": "e1cd1c1be47fc7328666dc13449c994b95fd3f73d9fe3fdf61041e4dbfe51dd9",
+    "collision_benchmark": "9407eedeb14e2b008c2dfc7b7d14c7615321e60e5be5dcee777a79604b5c7f4c"
+  }
+}

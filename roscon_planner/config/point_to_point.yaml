@@ -8,11 +8,8 @@ roscon_planner:
     planning_seconds: 3.0
     # Maximum joint increment in final edge validation, in radians.
     validation_joint_step: 0.03
-    stomp_iterations: 12
-    stomp_rollouts: 6
-    noise_stddev: 0.04
     chomp_iterations: 5
-    # Obstacle clearance penalty distance shared by STOMP and CHOMP (metres).
+    # Obstacle clearance penalty distance shared by CHOMP (metres).
     clearance_margin: 0.03
     # Surface waypoint mode: metres, radians, rad/s, rad/s^2.
     surface_translation_step: 0.02

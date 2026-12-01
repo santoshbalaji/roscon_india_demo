@@ -1,4 +1,4 @@
-# Left robot base frame; Gazebo world + [1, 0.45, 0].
+# Environment expressed in the robot base frame.
 # Torch is fixed to link_6 through the empty flange/tool0 frames.
 sphere_radius: 0.06
 ignore_adjacent_links: true

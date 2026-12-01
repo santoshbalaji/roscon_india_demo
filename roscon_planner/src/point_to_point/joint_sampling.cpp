@@ -1,5 +1,6 @@
 #include "roscon_planner/point_to_point_planner.hpp"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <ompl/base/goals/GoalStates.h>
 #include <ompl/base/objectives/PathLengthOptimizationObjective.h>
@@ -17,11 +18,30 @@ namespace roscon_planner
 PointToPointResult sampleJointPath(
   const Eigen::VectorXd & start, const Path & goals,
   const Eigen::VectorXd & lower, const Eigen::VectorXd & upper,
-  const StateCheck & check, const std::function<double(const Eigen::VectorXd &)> & clearance,
+  const StateCheck & check_impl, const std::function<double(const Eigen::VectorXd &)> & clearance_impl,
   const PointToPointSettings & settings, const std::string & algorithm,
   const std::string & optimizer)
 {
   PointToPointResult result;
+  using Clock = std::chrono::steady_clock;
+  const auto elapsed = [](const auto & start) {
+      return std::chrono::duration<double>(Clock::now() - start).count();
+    };
+  const StateCheck check = [&](const Eigen::VectorXd & q, std::string & why) {
+      const auto begin = Clock::now();
+      const bool valid = check_impl(q, why);
+      result.validity_seconds += elapsed(begin);
+      ++result.validity_calls;
+      return valid;
+    };
+  const std::function<double(const Eigen::VectorXd &)> clearance = clearance_impl ?
+    std::function<double(const Eigen::VectorXd &)>([&](const Eigen::VectorXd & q) {
+        const auto begin = Clock::now();
+        const double distance = clearance_impl(q);
+        result.clearance_seconds += elapsed(begin);
+        ++result.clearance_calls;
+        return distance;
+      }) : std::function<double(const Eigen::VectorXd &)>{};
   if (!PointToPointPlanner::knownAlgorithm(algorithm) ||
     !PointToPointPlanner::knownOptimizer(optimizer))
   {
@@ -77,11 +97,14 @@ PointToPointResult sampleJointPath(
   } else {
     setup.setPlanner(std::make_shared<og::PRM>(setup.getSpaceInformation()));
   }
+  auto stage = Clock::now();
   setup.solve(settings.planning_seconds);
+  result.search_seconds = elapsed(stage);
   if (!setup.haveExactSolutionPath()) {
     result.message = "OMPL did not find an exact path within its time budget";
     return result;
   }
+  stage = Clock::now();
   setup.simplifySolution(0.15);
   auto & geometric = setup.getSolutionPath();
   geometric.interpolate(std::max<size_t>(40, geometric.getStateCount()));
@@ -89,7 +112,10 @@ PointToPointResult sampleJointPath(
     result.path.emplace_back(Eigen::Map<const Eigen::VectorXd>(
         state->as<ob::RealVectorStateSpace::StateType>()->values, start.size()));
   }
+  result.simplify_seconds = elapsed(stage);
+  stage = Clock::now();
   auto validation = validatePath(result.path, settings.joint_step, check);
+  result.validation_seconds = elapsed(stage);
   if (!validation.valid) {
     result.path.clear();
     result.message = "OMPL final validation failed: " + validation.message;
@@ -97,17 +123,11 @@ PointToPointResult sampleJointPath(
   }
   std::string refinement = "OMPL only";
   if (refine && result.path.size() <= 200) {
+    stage = Clock::now();
     Path refined;
     std::string refinement_error;
     try {
-      if (optimizer == "stomp") {
-        refined = refineWithStomp(result.path, check, settings, clearance);
-      } else {
-        refined = refineWithChomp(
-            result.path, check,
-          clearance,
-            settings);
-      }
+      refined = refineWithChomp(result.path, check, clearance, settings);
     } catch (const std::exception & error) {
       refinement_error = error.what();
     }
@@ -121,6 +141,7 @@ PointToPointResult sampleJointPath(
         result.refined = true;
       }
     }
+    result.refinement_seconds = elapsed(stage);
     refinement = result.refined ?
       "OMPL + " + optimizer :
       "OMPL retained: " + optimizer + " did not produce a valid refinement";

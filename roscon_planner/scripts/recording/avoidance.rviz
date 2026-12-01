@@ -1,0 +1,68 @@
+Panels: []
+Visualization Manager:
+  Class: ''
+  Displays:
+  - Cell Size: 0.25
+    Class: rviz_default_plugins/Grid
+    Enabled: true
+    Name: Grid
+  - Alpha: 0.75
+    Class: rviz_default_plugins/RobotModel
+    Collision Enabled: false
+    Description Source: Topic
+    Description Topic:
+      Durability Policy: Transient Local
+      Reliability Policy: Reliable
+      Value: /robot_description
+    Enabled: true
+    Name: Robot
+    Visual Enabled: true
+  - Class: rviz_default_plugins/MarkerArray
+    Enabled: true
+    Name: Planned tool path
+    Topic:
+      Value: /planner/path_markers
+  - Class: rviz_default_plugins/MarkerArray
+    Enabled: true
+    Name: Surface waypoints
+    Topic:
+      Durability Policy: Transient Local
+      Reliability Policy: Reliable
+      Value: /planner/surface_waypoints
+  - Class: rviz_default_plugins/MarkerArray
+    Enabled: true
+    Name: Collision environment
+    Topic:
+      Durability Policy: Transient Local
+      Reliability Policy: Reliable
+      Value: /planner/environment
+  - Class: rviz_default_plugins/MarkerArray
+    Enabled: true
+    Name: Rejected candidate
+    Topic:
+      Value: /showcase/ghost
+  Global Options:
+    Background Color: 35; 38; 45
+    Fixed Frame: base_link
+    Frame Rate: 30
+  Tools:
+  - Class: rviz_default_plugins/Interact
+  - Class: rviz_default_plugins/MoveCamera
+  - Class: rviz_default_plugins/Select
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 3.8
+      Focal Point:
+        X: 0.35
+        Y: 0.0
+        Z: 0.9
+      Pitch: 0.38
+      Yaw: 2.1
+Window Geometry:
+  Height: 720
+  Hide Left Dock: true
+  Hide Right Dock: true
+  Width: 1280
+  X: 0
+  Y: 0

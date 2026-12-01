@@ -38,11 +38,8 @@ public:
         settings.collision_device.c_str());
     settings.planning_seconds = declare_parameter("planning_seconds", settings.planning_seconds);
     settings.joint_step = declare_parameter("validation_joint_step", settings.joint_step);
-    settings.stomp_iterations = declare_parameter("stomp_iterations", settings.stomp_iterations);
-    settings.stomp_rollouts = declare_parameter("stomp_rollouts", settings.stomp_rollouts);
     settings.chomp_iterations = declare_parameter("chomp_iterations", settings.chomp_iterations);
     settings.clearance_margin = declare_parameter("clearance_margin", settings.clearance_margin);
-    settings.noise_stddev = declare_parameter("noise_stddev", settings.noise_stddev);
     roscon_kinematics::Settings ik;
     ik.position_tolerance = declare_parameter("position_tolerance", ik.position_tolerance);
     ik.orientation_tolerance = declare_parameter("orientation_tolerance", ik.orientation_tolerance);
@@ -186,10 +183,10 @@ public:
           const auto result = dual_ ? dual_->plan(current_,
             PosePair{goal, poseTarget(second_target_)}, backend_,
                 request->ompl_planner.empty() ? "rrt_connect" : request->ompl_planner,
-                request->optimizer.empty() ? "stomp" : request->optimizer) : planner_->plan(
+                request->optimizer.empty() ? "chomp" : request->optimizer) : planner_->plan(
                 current_, goal, backend_,
                 request->ompl_planner.empty() ? "rrt_connect" : request->ompl_planner,
-                request->optimizer.empty() ? "stomp" : request->optimizer);
+                request->optimizer.empty() ? "chomp" : request->optimizer);
           response->success = result.success;
           response->message = result.message;
           if (result.success) {

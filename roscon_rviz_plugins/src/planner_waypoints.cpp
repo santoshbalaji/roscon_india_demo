@@ -69,6 +69,7 @@ void PlannerPanel::planSurface()
   planned_tab_ = -1;
   setBusy(true);
   feedback_->setText("Planning surface path with continuous IK seeds...");
+  startPlanning(1);
   surface_client_->async_send_request(request,
     [this,
     generation =
@@ -83,7 +84,9 @@ void PlannerPanel::planSurface()
       if (response->failed_waypoint >= 0) {
         message += QString("Waypoint %1: ").arg(response->failed_waypoint + 1);
       }
-      feedback_->setText(message + QString::fromStdString(response->message));
+      const QString detail = message + QString::fromStdString(response->message);
+      finishPlanning(1, response->success, detail);
+      feedback_->setText(detail);
       });
 }
 

@@ -21,22 +21,7 @@
    The RRT variants use a 0.4 rad Euclidean extension range. Both states and the edges
    between them are checked. Approximate OMPL solutions are rejected. Simplification
    uses the same validity checker. The path is interpolated to at least 40 points.
-5. Optional **STOMP** refinement uses the actual `stomp::Stomp` implementation.
-   `CollisionTask` supplies temporally correlated Gaussian noise in positive/negative
-   pairs, hard validity penalties, and the same discrete joint-acceleration energy
-   and quadratic clearance penalty as CHOMP below. STOMP computes rollout
-   probabilities and weighted updates; its additional control cost is disabled
-   to keep the objective consistent with the task's acceptance filter. Updates
-   are smoothed with the normalized noise covariance and capped at 0.1 rad per
-   joint. Backtracking accepts only lower-cost paths whose edges pass validation
-   at `validation_joint_step`; otherwise the current path is retained.
-   Noise and updates are zero at both endpoints. Joint limits are checked, not
-   silently clipped. The task noise uses a fixed seed; OMPL remains stochastic.
-   Defaults remain 12 iterations, 6 rollouts, and 0.04 rad noise standard deviation.
-   `clearance_margin` (default 0.03 m) now applies to both optimizers. More
-   iterations/rollouts increase search effort and collision-checking cost;
-   increasing noise alone does not guarantee a better trajectory.
-   **CHOMP-style covariant** refinement instead minimizes joint acceleration
+5. Optional **CHOMP-style covariant** refinement minimizes joint acceleration
    energy plus a quadratic penalty inside `clearance_margin`. Clearance comes
    from the selected FCL/sphere/SDF model. Central differences estimate obstacle
    gradients; an acceleration-based metric conditions the update. Endpoints
@@ -56,7 +41,7 @@
    It interpolates the validated joint-space segments with display timestamps.
 
 No shortest-path guarantee is made. RRTConnect can choose any reachable IK goal,
-and a local STOMP refinement does not guarantee a globally optimal path.
+and a local CHOMP refinement does not guarantee a globally optimal path.
 
 ## Collision methods and validation resolution
 
@@ -73,7 +58,7 @@ The sphere cover conservatively fills collision-geometry bounding boxes at a
 Primitive SDFs are analytic; mesh SDFs use the existing closed-mesh evaluator.
 Environment assets must support all three methods; mesh obstacles must be closed
 and consistently oriented. Sphere/SDF validity checks run on the selected device;
-FCL and STOMP/CHOMP clearance evaluation remain on CPU.
+FCL and CHOMP clearance evaluation remain on CPU.
 
 `validation_joint_step` defaults to **0.03 rad maximum change of any joint per
 final validation sample**. OMPL's Euclidean edge resolution is set at least as

@@ -47,8 +47,6 @@ TEST(PathValidation, RejectsMalformedPathsAndSamplesAllEdges) {
 TEST(AbbPlanner, PlansRefinesAndIndependentlyValidates) {
   roscon_kinematics::Settings ik;
   roscon_planner::PointToPointSettings settings;
-  settings.stomp_iterations = 5;
-  settings.stomp_rollouts = 4;
   roscon_planner::PointToPointPlanner planner(read(ABB_URDF), TEST_ENVIRONMENT, "base_link",
     "flange", ik,
     settings);
@@ -61,7 +59,7 @@ TEST(AbbPlanner, PlansRefinesAndIndependentlyValidates) {
   roscon_collision::SceneChecker distances(read(ABB_URDF), TEST_ENVIRONMENT, 0.06);
   for (const std::string backend : {"fcl", "spheres", "sdf"}) {
     ASSERT_TRUE(planner.validate({start, goal}, backend).valid);
-    const auto result = planner.plan(start, target, backend, "rrt_connect", "stomp");
+    const auto result = planner.plan(start, target, backend, "rrt_connect", "chomp");
     ASSERT_TRUE(result.success) << backend << ": " << result.message;
     ASSERT_GE(result.path.size(), 2u);
     EXPECT_TRUE(result.path.front().isApprox(start, 1e-8));
@@ -89,7 +87,7 @@ TEST(AbbPlanner, PlansRefinesAndIndependentlyValidates) {
   }
   auto colliding_target = target;
   colliding_target.position = Eigen::Vector3d(0.65, -0.65, 1.0);
-  const auto rejected = planner.plan(start, colliding_target, "sdf", "rrt_connect", "stomp");
+  const auto rejected = planner.plan(start, colliding_target, "sdf", "rrt_connect", "chomp");
   EXPECT_FALSE(rejected.success);
   EXPECT_TRUE(rejected.path.empty());
   auto invalid = start;
@@ -101,8 +99,6 @@ TEST(PlannerVariants, EveryOmplAndOptimizerCombination) {
   roscon_kinematics::Settings ik;
   roscon_planner::PointToPointSettings settings;
   settings.planning_seconds = 1.0;
-  settings.stomp_iterations = 2;
-  settings.stomp_rollouts = 2;
   settings.chomp_iterations = 1;
   roscon_planner::PointToPointPlanner planner(read(ABB_URDF), TEST_ENVIRONMENT, "base_link",
     "flange", ik,
@@ -114,14 +110,18 @@ TEST(PlannerVariants, EveryOmplAndOptimizerCombination) {
   goal[1] += 0.1;
   const auto target = planner.robot().pose(goal);
   for (const std::string algorithm : {"rrt_connect", "rrt_star", "prm"}) {
-    for (const std::string optimizer : {"none", "stomp", "chomp"}) {
+    for (const std::string optimizer : {"none", "chomp"}) {
       const auto result = planner.plan(start, target, "fcl", algorithm, optimizer);
+      EXPECT_GE(result.search_seconds, 0.0);
+      EXPECT_GT(result.validity_calls, 0u);
+      EXPECT_LE(result.validity_seconds, result.search_seconds + result.simplify_seconds +
+        result.validation_seconds + result.refinement_seconds + 0.001);
       ASSERT_TRUE(result.success) << algorithm << " / " << optimizer << ": " << result.message;
       EXPECT_TRUE(planner.validate(result.path, "fcl").valid);
       EXPECT_TRUE(result.path.front().isApprox(start, 1e-8));
     }
   }
-  EXPECT_FALSE(planner.plan(start, target, "fcl", "unknown", "stomp").success);
+  EXPECT_FALSE(planner.plan(start, target, "fcl", "unknown", "chomp").success);
   EXPECT_FALSE(planner.plan(start, target, "fcl", "rrt_connect", "unknown").success);
 }
 
@@ -146,82 +146,4 @@ TEST(PlannerVariants, CovariantRefinementSmoothsWithoutMovingEndpoints) {
   EXPECT_LT(roughness(refined), roughness(path));
   EXPECT_TRUE(refined.front().isApprox(path.front()));
   EXPECT_TRUE(refined.back().isApprox(path.back()));
-}
-
-TEST(StompRefinement, PreservesStraightPathAndSmoothsRoughPath) {
-  const auto valid = [](const Eigen::VectorXd &, std::string &) {return true;};
-  const auto clearance = [](const Eigen::VectorXd &) {return 1.0;};
-  const auto roughness = [](const roscon_planner::Path & path) {
-      double cost = 0.0;
-      for (size_t i = 1; i + 1 < path.size(); ++i) {
-        cost += (path[i - 1] - 2.0 * path[i] + path[i + 1]).squaredNorm();
-      }
-      return cost;
-    };
-  roscon_planner::PointToPointSettings settings;
-  roscon_planner::Path path;
-  for (int i = 0; i < 40; ++i) {
-    path.push_back(Eigen::VectorXd::Constant(1, i / 39.0));
-  }
-  const auto straight = roscon_planner::refineWithStomp(path, valid, settings, clearance);
-  ASSERT_EQ(straight.size(), path.size());
-  for (size_t i = 0; i < path.size(); ++i) {
-    EXPECT_TRUE(straight[i].isApprox(path[i], 1e-10));
-  }
-  for (size_t i = 1; i + 1 < path.size(); ++i) {
-    path[i][0] += 0.2 * std::sin(3.141592653589793 * i / 39.0);
-  }
-  const auto refined = roscon_planner::refineWithStomp(path, valid, settings, clearance);
-  ASSERT_EQ(refined.size(), path.size());
-  EXPECT_LT(roughness(refined), roughness(path));
-  EXPECT_TRUE(refined.front().isApprox(path.front()));
-  EXPECT_TRUE(refined.back().isApprox(path.back()));
-}
-
-TEST(StompRefinement, ImprovesClearanceAndKeepsEdgesValid) {
-  // The seed grazes a circular obstacle; a valid refinement must bow away.
-  const auto clearance = [](const Eigen::VectorXd & q) {
-      return q.norm() - 0.2;
-    };
-  const auto valid = [&](const Eigen::VectorXd & q, std::string &) {
-      return clearance(q) > 0.0;
-    };
-  roscon_planner::Path path;
-  for (int i = 0; i < 40; ++i) {
-    Eigen::VectorXd q(2);
-    q << -0.5 + i / 39.0, 0.22;
-    path.push_back(q);
-  }
-  roscon_planner::PointToPointSettings settings;
-  settings.noise_stddev = 0.004;
-  const auto refined = roscon_planner::refineWithStomp(path, valid, settings, clearance);
-  ASSERT_EQ(refined.size(), path.size());
-  EXPECT_TRUE(roscon_planner::validatePath(refined, settings.joint_step, valid).valid);
-  EXPECT_GT(clearance(refined[20]), clearance(path[20]));
-  const auto objective = [&](const roscon_planner::Path & candidate) {
-      double value = 0.0;
-      for (size_t i = 1; i + 1 < candidate.size(); ++i) {
-        const double deficit = std::max(0.0, settings.clearance_margin - clearance(candidate[i])) /
-          settings.clearance_margin;
-        value += 0.5 * deficit * deficit + 0.05 *
-          (candidate[i - 1] - 2.0 * candidate[i] + candidate[i + 1]).squaredNorm();
-      }
-      return value;
-    };
-  EXPECT_LT(objective(refined), 0.5 * objective(path));
-  EXPECT_TRUE(refined.front().isApprox(path.front()));
-  EXPECT_TRUE(refined.back().isApprox(path.back()));
-}
-
-TEST(StompRefinement, RejectsInvalidSeedsAndHandlesShortPaths) {
-  const auto valid = [](const Eigen::VectorXd & q, std::string &) {
-      return std::abs(q[0]) > 0.1;
-    };
-  roscon_planner::PointToPointSettings settings;
-  EXPECT_TRUE(roscon_planner::refineWithStomp({}, valid, settings).empty());
-  roscon_planner::Path crossing = {Eigen::VectorXd::Constant(1, -0.5),
-    Eigen::VectorXd::Constant(1, 0.5), Eigen::VectorXd::Constant(1, 1.0)};
-  EXPECT_TRUE(roscon_planner::refineWithStomp(crossing, valid, settings).empty());
-  crossing.erase(crossing.begin());
-  EXPECT_EQ(roscon_planner::refineWithStomp(crossing, valid, settings).size(), 2u);
 }

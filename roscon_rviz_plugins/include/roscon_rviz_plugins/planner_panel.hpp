@@ -39,6 +39,9 @@ private:
   geometry_msgs::msg::PoseStamped targetMessage(bool second = false) const;
   void plan();
   void planSurface();
+  void startPlanning(int tab);
+  void finishPlanning(int tab, bool success, const QString & message);
+  void updatePlanningTime();
   bool surfaceMode() const;
   void refreshWaypoints(int selection = -1);
   void publishWaypoints();
@@ -47,7 +50,7 @@ private:
   void changeBackend();
   void trigger(const rclcpp::Client<std_srvs::srv::Trigger>::SharedPtr & client);
   bool bothArms() const {return active_robot_ == "both";}
-  std::array<QWidget *, 2> second_editors_;
+  std::array<QTabWidget *, 2> pose_editors_;
   std::array<std::array<QDoubleSpinBox *, 6>, 2> second_targets_;
   std::array<bool, 2> second_draft_ready_{{false, false}};
   geometry_msgs::msg::PoseStamped second_current_, second_demo_;
@@ -59,6 +62,9 @@ private:
   std::array<bool, 2> draft_ready_{{false, false}};
   QTabWidget *tabs_;
   int planned_tab_ = -1;
+  std::array<QLabel *, 2> planning_status_, planning_time_, planning_method_;
+  int planning_tab_ = -1;
+  std::chrono::steady_clock::time_point planning_started_;
   QWidget *waypoint_controls_;
   QListWidget *waypoint_list_;
   QPushButton *add_waypoint_, *update_waypoint_, *remove_waypoint_, *clear_waypoints_,

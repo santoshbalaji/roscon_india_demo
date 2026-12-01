@@ -1,0 +1,11 @@
+# Recording fixture: the direct joint interpolation sweeps through this pillar.
+ignore_adjacent_links: true
+disabled_self_collisions:
+  - [link_2, link_4]
+  - [link_4, link_6]
+objects:
+  - name: blocking_pillar
+    type: cylinder
+    radius: 0.15
+    length: 1.4
+    position: [0.80, 0.0, 0.70]

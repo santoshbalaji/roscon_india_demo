@@ -4,6 +4,43 @@ The Surface planner converts an ordered sequence of Surface
 positions and orientations into a timed joint trajectory. It uses IPOPT or MDN + DLS from `roscon_kinematics`, selected in the ROS node. The Point to Point planner uses OMPL sampling-based planning for free-space
 joint motion and obstacle detours.
 
+## Dual-arm GPU recording
+
+[Watch the 21-second surface-planning video](videos/dual_robot_surface_planning_gpu.mp4)
+and [view the architecture diagram](images/dual_robot_surface_architecture.png).
+[Recorded requests, trajectories, checks and timings](videos/dual_robot_surface_results.json)
+are included for inspection.
+
+The recording shows a robot–pillar rejection (0–3 s), an inter-arm rejection
+(3–6 s), then a deliberately revised waypoint route with IPOPT (6–13.5 s)
+and MDN+DLS (13.5–21 s). The architecture is provided as a separate image.
+Red ghosts indicate colliding requested endpoints, never executed poses.
+The Surface planner subdivides the supplied Cartesian segments; it does not
+create obstacle detours. The recording client explicitly supplies the revised
+waypoints after the blocked requests fail with empty trajectories.
+
+SDF environment validity and sphere-based self/inter-arm validity run on CUDA.
+IPOPT and DLS correction run on CPU. MDN is configured for CUDA, but this route
+succeeds through DLS continuation without invoking neural proposal batches.
+Both successful trajectories passed independent complete-path validation at a
+maximum joint sampling step of 0.01 rad (2,977 and 2,978 checked states).
+
+Measured planning service wall times were **10.029 s (IPOPT)** and
+**0.907 s (MDN+DLS)**. They include IK, collision checks, time parameterization
+and final validation; they exclude playback and independent post-checks.
+These separate calls are demonstration timings, not isolated solver or GPU
+benchmarks. Each approximately 58-second trajectory is compressed into 7.5 seconds.
+
+To reproduce after building and sourcing this workspace, with CUDA and an X desktop:
+
+```bash
+bash scripts/recording/record_dual_surface.sh
+```
+
+The script uses an isolated ROS domain and Xephyr display. Override
+`SHOWCASE_CAPTURE_DIR`, `SHOWCASE_ROS_DOMAIN`, or `SHOWCASE_DISPLAY` as needed.
+It saves the final artifacts in this package's `docs/videos` and `docs/images`.
+
 ## RViz waypoint editor
 
 Launch the normal demo with `ros2 launch roscon_planner demo.launch.py`. In the

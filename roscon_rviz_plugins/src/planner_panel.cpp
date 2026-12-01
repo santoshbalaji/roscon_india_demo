@@ -1,6 +1,9 @@
 #include "roscon_rviz_plugins/planner_panel.hpp"
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QGridLayout>
+#include <QApplication>
+#include <QToolButton>
 #include <QHBoxLayout>
 #include <QScrollArea>
 #include <QSignalBlocker>
@@ -38,8 +41,7 @@ PlannerPanel::PlannerPanel(QWidget *parent)
   robot_->setObjectName("planning_robot");
   robot_label_ = new QLabel("Robot", content);
   shared_form->addRow(robot_label_, robot_);
-  robot_label_->hide();
-  robot_->hide(); // The ordinary single-arm demo needs no robot selector.
+  robot_->addItem("Single arm");
   robot_->setEnabled(false);
   connect(robot_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this]() {
       if (!node_ || busy_ || !robot_client_->service_is_ready()) {return;}
@@ -78,39 +80,38 @@ PlannerPanel::PlannerPanel(QWidget *parent)
     tabs_->addTab(page, tab == 0 ? "Point to Point" : "Surface");
     auto *description = new QLabel(tab == 0 ?
           "Sampling-based free-space planning to a single target pose." :
-          "Follow an ordered sequence of Surface poses using IPOPT IK.", page);
+          "Follow ordered poses using the selected IK method.", page);
     description->setWordWrap(true);
     tab_layout->addWidget(description);
-    auto *form = new QFormLayout();
     const QString prefix = tab == 0 ? "" : "surface_";
-    for (size_t i = 0; i < targets_[tab].size(); ++i) {
-      auto *field = new QDoubleSpinBox(page);
-      targets_[tab][i] = field;
-      field->setObjectName(prefix + "target_" + QString::number(i));
-      field->setRange(i < 3 ? -10.0 : -180.0, i < 3 ? 10.0 : 180.0);
-      field->setDecimals(i < 3 ? 4 : 2);
-      field->setSingleStep(i < 3 ? 0.01 : 1.0);
-      connect(field, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-        [this, tab]() {draft_ready_[tab] = true;});
-      form->addRow(names[i], field);
+    auto *editors = new QTabWidget(page);
+    pose_editors_[tab] = editors;
+    editors->setObjectName(prefix + "pose_editors");
+    for (size_t arm = 0; arm < 2; ++arm) {
+      auto *editor = new QWidget(editors);
+      auto *grid = new QGridLayout(editor);
+      editors->addTab(editor, arm == 0 ? "Target" : "Robot 2");
+      editors->setTabToolTip(arm, "Pose relative to this robot's base frame");
+      auto & fields = arm == 0 ? targets_[tab] : second_targets_[tab];
+      for (size_t i = 0; i < fields.size(); ++i) {
+        auto *field = new QDoubleSpinBox(editor);
+        fields[i] = field;
+        field->setObjectName(prefix + (arm == 0 ? "target_" : "second_target_") +
+          QString::number(i));
+        field->setRange(i < 3 ? -10.0 : -180.0, i < 3 ? 10.0 : 180.0);
+        field->setDecimals(i < 3 ? 4 : 2);
+        field->setSingleStep(i < 3 ? 0.01 : 1.0);
+        connect(field, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+          [this, tab, arm]() {
+            (arm == 0 ? draft_ready_ : second_draft_ready_)[tab] = true;
+          });
+        grid->addWidget(new QLabel(names[i], editor), i % 3, (i / 3) * 2);
+        grid->addWidget(field, i % 3, (i / 3) * 2 + 1);
+      }
     }
-    tab_layout->addLayout(form);
-    auto *second_group = new QGroupBox("Robot 2 target (relative to its own base)", page);
-    second_editors_[tab] = second_group;
-    second_group->hide();
-    auto *second_form = new QFormLayout(second_group);
-    for (size_t i = 0; i < 6; ++i) {
-      auto *field = new QDoubleSpinBox(second_group);
-      second_targets_[tab][i] = field;
-      field->setObjectName(prefix + "second_target_" + QString::number(i));
-      field->setRange(i < 3 ? -10.0 : -180.0, i < 3 ? 10.0 : 180.0);
-      field->setDecimals(i < 3 ? 4 : 2);
-      field->setSingleStep(i < 3 ? 0.01 : 1.0);
-      connect(field, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-        [this, tab]() {second_draft_ready_[tab] = true;});
-      second_form->addRow(names[i], field);
-    }
-    tab_layout->addWidget(second_group);
+    editors->setFixedHeight(editors->sizeHint().height());
+    editors->tabBar()->setTabVisible(1, false);
+    tab_layout->addWidget(editors);
     copies_[tab] = new QPushButton("Copy current pose", page);
     copies_[tab]->setObjectName(prefix + "copy_current");
     demos_[tab] = new QPushButton("Load demo target", page);
@@ -120,15 +121,17 @@ PlannerPanel::PlannerPanel(QWidget *parent)
     pose_buttons->addWidget(demos_[tab]);
     tab_layout->addLayout(pose_buttons);
     connect(copies_[tab], &QPushButton::clicked, this, [this]() {
-        fillTarget(current_pose_); if (bothArms()) {
+        fillTarget(current_pose_);
+        if (bothArms()) {
           fillTarget(second_current_, true);
         }
-                                                                                                                                                });
+    });
     connect(demos_[tab], &QPushButton::clicked, this, [this]() {
-        fillTarget(demo_pose_); if (bothArms()) {
+        fillTarget(demo_pose_);
+        if (bothArms()) {
           fillTarget(second_demo_, true);
         }
-                                                                                                                                         });
+    });
   }
   QHBoxLayout *row;
   waypoint_controls_ = new QWidget(content);
@@ -140,7 +143,7 @@ PlannerPanel::PlannerPanel(QWidget *parent)
   waypoint_layout->addWidget(hint);
   waypoint_list_ = new QListWidget(content);
   waypoint_list_->setObjectName("surface_waypoints");
-  waypoint_list_->setMinimumHeight(100);
+  waypoint_list_->setFixedHeight(100);
   waypoint_layout->addWidget(waypoint_list_);
   auto make_button = [&](const QString & label, const QString & name) {
       auto *button = new QPushButton(label, content);
@@ -183,7 +186,6 @@ PlannerPanel::PlannerPanel(QWidget *parent)
   algorithm_->addItem("PRM", "prm");
   optimizer_ = new QComboBox(content);
   optimizer_->setObjectName("optimization_algorithm");
-  optimizer_->addItem("STOMP", "stomp");
   optimizer_->addItem("CHOMP-style covariant", "chomp");
   optimizer_->addItem("None (OMPL only)", "none");
   algorithms->addRow("Sampling planner", algorithm_);
@@ -193,6 +195,28 @@ PlannerPanel::PlannerPanel(QWidget *parent)
     plans_[tab] = new QPushButton(tab == 0 ? "Plan point to point" : "Plan surface path", content);
     plans_[tab]->setObjectName(tab == 0 ? "plan_point_to_point" : "plan_surface");
     tab_layouts[tab]->addWidget(plans_[tab]);
+    planning_status_[tab] = new QLabel("Not started", content);
+    planning_status_[tab]->setWordWrap(true);
+    planning_status_[tab]->setTextFormat(Qt::PlainText);
+    planning_status_[tab]->setObjectName(tab == 0 ?
+      "point_planning_status" : "surface_planning_status");
+    planning_time_[tab] = new QLabel("--", content);
+    planning_time_[tab]->setObjectName(tab == 0 ?
+      "point_planning_time" : "surface_planning_time");
+    planning_time_[tab]->setToolTip(
+      "Total elapsed wall time for the planning request: IK, search/refinement, "
+      "and validation, including ROS/UI overhead. Excludes playback. "
+      "This is not an isolated collision-check or optimizer measurement.");
+    planning_method_[tab] = new QLabel("--", content);
+    planning_method_[tab]->setWordWrap(true);
+    planning_method_[tab]->setTextFormat(Qt::PlainText);
+    planning_method_[tab]->setObjectName(tab == 0 ?
+      "point_timed_method" : "surface_timed_method");
+    auto *result = new QFormLayout();
+    result->addRow("Planning status", planning_status_[tab]);
+    result->addRow("Total planning time", planning_time_[tab]);
+    result->addRow("Timed method", planning_method_[tab]);
+    tab_layouts[tab]->addLayout(result);
     connect(plans_[tab], &QPushButton::clicked, this, &PlannerPanel::plan);
   }
   validate_ = new QPushButton("Validate stored path", content);
@@ -223,7 +247,30 @@ PlannerPanel::PlannerPanel(QWidget *parent)
       "\nSurface: numbered RGB axes show requested poses; cyan connects them.");
   note->setWordWrap(true);
   layout->addWidget(note);
+  for (auto *label : {status_, feedback_, planning_status_[0], planning_status_[1],
+      planning_method_[0], planning_method_[1], current_label_})
+  {
+    label->setFixedHeight(label->fontMetrics().lineSpacing() * 2 + 4);
+    label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    label->setTextFormat(Qt::PlainText);
+    label->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+  }
+  auto *details = new QToolButton(content);
+  details->setText("Current joint values");
+  details->setCheckable(true);
+  details->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  details->setArrowType(Qt::RightArrow);
+  layout->removeWidget(joints_label_);
+  layout->addWidget(details);
+  joints_label_->hide();
+  layout->addWidget(joints_label_);
+  connect(details, &QToolButton::toggled, this, [this, details](bool expanded) {
+      details->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+      joints_label_->setVisible(expanded);
+  });
   layout->addStretch();
+  tabs_->setFixedHeight(tabs_->currentWidget()->sizeHint().height() +
+    tabs_->tabBar()->sizeHint().height() + 4);
   scroll->setWidget(content);
   outer->addWidget(scroll);
   connect(tabs_, &QTabWidget::currentChanged, this, [this](int tab) {
@@ -231,7 +278,8 @@ PlannerPanel::PlannerPanel(QWidget *parent)
         tabs_->widget(i)->setSizePolicy(QSizePolicy::Preferred,
           i == tab ? QSizePolicy::Preferred : QSizePolicy::Ignored);
       }
-      tabs_->updateGeometry();
+      tabs_->setFixedHeight(tabs_->currentWidget()->sizeHint().height() +
+        tabs_->tabBar()->sizeHint().height() + 4);
       feedback_->setText(tab ==
         0 ? "Point to Point: set a target pose and choose a sampling planner." :
                                  "Surface: add ordered poses, then plan the surface path.");
@@ -326,11 +374,15 @@ void PlannerPanel::onInitialize()
           QString::fromStdString(name));
       }
       robot_->setCurrentIndex(robot_->findData(QString::fromStdString(message->active_robot)));
-      robot_->setVisible(message->robots.size() > 1);
-      robot_label_->setVisible(message->robots.size() > 1);
       if (active_robot_ != message->active_robot || robot_changed_at_ != changed) {
         // Cancel requests and drafts belonging to the previous robot/scene.
         busy_ = false;
+        planning_tab_ = -1;
+        for (size_t tab = 0; tab < planning_status_.size(); ++tab) {
+          planning_status_[tab]->setText("Not started");
+          planning_time_[tab]->setText("--");
+          planning_method_[tab]->setText("--");
+        }
         plan_client_->prune_pending_requests();
         surface_client_->prune_pending_requests();
         validate_client_->prune_pending_requests();
@@ -338,8 +390,10 @@ void PlannerPanel::onInitialize()
         play_client_->prune_pending_requests();
         stop_client_->prune_pending_requests();
         active_robot_ = message->active_robot;
-        for (auto *editor : second_editors_) {
-          editor->setVisible(bothArms());
+        for (auto *editor : pose_editors_) {
+          if (!bothArms()) {editor->setCurrentIndex(0);}
+          editor->setTabText(0, bothArms() ? "Robot 1" : "Target");
+          editor->tabBar()->setTabVisible(1, bothArms());
         }
         // Latched pose messages may arrive before the mode notification.
         if (!bothArms() || rclcpp::Time(second_current_.header.stamp).nanoseconds() < changed) {
@@ -457,12 +511,21 @@ void PlannerPanel::onInitialize()
 }
 void PlannerPanel::setBusy(bool busy)
 {
+  // Clear focus before disabling controls, so the scroll area does not follow
+  // Qt focus traversal down to a different button.
+  if (busy && focusWidget()) {focusWidget()->clearFocus();}
   busy_ = busy;
   updateControls();
 }
 void PlannerPanel::update()
 {
   executor_.spin_some();
+  updatePlanningTime();
+  for (auto *label : {status_, feedback_, planning_status_[0], planning_status_[1],
+      planning_method_[0], planning_method_[1], current_label_})
+  {
+    label->setToolTip(label->text());
+  }
   updateControls();
 }
 void PlannerPanel::updateControls()
@@ -540,6 +603,36 @@ geometry_msgs::msg::PoseStamped PlannerPanel::targetMessage(bool second) const
   result.pose.orientation.w = q.w();
   return result;
 }
+void PlannerPanel::startPlanning(int tab)
+{
+  const QString method = tab == 0 ?
+    QString("%1 + %2").arg(algorithm_->currentText(), optimizer_->currentText()) :
+    QString("Surface / %1").arg(surface_ik_->currentText());
+  const QString robot = active_robot_.empty() ? "Single arm" :
+    bothArms() ? "Both arms" : QString::fromStdString(active_robot_);
+  // Snapshot the submitted options; subsequent selector changes must not relabel results.
+  planning_method_[tab]->setText(QStringList{method, backend_->currentText(), robot}.join(" / "));
+  planning_tab_ = tab;
+  planning_started_ = std::chrono::steady_clock::now();
+  planning_status_[tab]->setText("Planning...");
+  updatePlanningTime();
+}
+void PlannerPanel::updatePlanningTime()
+{
+  if (planning_tab_ < 0) {return;}
+  const double seconds = std::chrono::duration<double>(
+    std::chrono::steady_clock::now() - planning_started_).count();
+  planning_time_[planning_tab_]->setText(QString("%1 s").arg(seconds, 0, 'f', 3));
+}
+void PlannerPanel::finishPlanning(int tab, bool success, const QString & message)
+{
+  if (planning_tab_ != tab) {return;}
+  updatePlanningTime();
+  planning_tab_ = -1;
+  planning_status_[tab]->setText(
+    (success ? QString("Succeeded: ") : QString("Failed: ")) + message);
+
+}
 void PlannerPanel::plan()
 {
   if (surfaceMode()) {
@@ -558,6 +651,7 @@ void PlannerPanel::plan()
   request->optimizer = optimizer_->currentData().toString().toStdString();
   setBusy(true);
   feedback_->setText("Planning point-to-point motion... The robot stays at its current pose.");
+  startPlanning(0);
   plan_client_->async_send_request(
       request,
     [this,
@@ -565,6 +659,7 @@ void PlannerPanel::plan()
     robot_changed_at_](rclcpp::Client<roscon_msgs::srv::PlanPointToPoint>::SharedFuture future) {
       if (generation != robot_changed_at_) {return;}
       const auto response = future.get();
+      finishPlanning(0, response->success, QString::fromStdString(response->message));
       planned_tab_ = response->success ? 0 : -1;
       setBusy(false);
       feedback_->setText(QString::fromStdString(

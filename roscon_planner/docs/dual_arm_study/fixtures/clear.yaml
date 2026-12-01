@@ -1,0 +1,11 @@
+disabled_self_collisions:
+- - robot_1_link_2
+  - robot_1_link_4
+- - robot_1_link_4
+  - robot_1_link_6
+- - robot_2_link_2
+  - robot_2_link_4
+- - robot_2_link_4
+  - robot_2_link_6
+ignore_adjacent_links: true
+objects: []

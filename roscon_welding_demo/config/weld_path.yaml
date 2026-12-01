@@ -1,4 +1,4 @@
-# Same taught TCP path as the Gazebo left arm; metres/radians.
+# Taught TCP path in the robot base frame; metres/radians.
 waypoints:
 - label: Home above seam
   seconds: 2

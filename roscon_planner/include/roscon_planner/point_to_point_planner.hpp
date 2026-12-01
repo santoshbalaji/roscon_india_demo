@@ -9,9 +9,6 @@ struct PointToPointSettings
   std::string collision_device = "cpu"; // ROS nodes explicitly default to CUDA.
   double planning_seconds = 3.0;
   double joint_step = 0.03;
-  int stomp_iterations = 12;
-  int stomp_rollouts = 6;
-  double noise_stddev = 0.04;
   int chomp_iterations = 5;
   double clearance_margin = 0.03;
 };
@@ -22,6 +19,16 @@ struct PointToPointResult
   Path path;
   std::string message;
   size_t checked_states = 0;
+  // Wall seconds; validity/clearance are nested costs within sampling stages.
+  double goal_ik_seconds = 0.0;
+  double search_seconds = 0.0;
+  double simplify_seconds = 0.0;
+  double refinement_seconds = 0.0;
+  double validation_seconds = 0.0;
+  double validity_seconds = 0.0;
+  double clearance_seconds = 0.0;
+  size_t validity_calls = 0;
+  size_t clearance_calls = 0;
 };
 class PointToPointPlanner {
 public:
@@ -37,7 +44,7 @@ public:
   PointToPointResult plan(
     const Eigen::VectorXd & start, const roscon_kinematics::Target & target,
     const std::string & backend, const std::string & algorithm = "rrt_connect",
-    const std::string & optimizer = "stomp");
+    const std::string & optimizer = "chomp");
   const roscon_kinematics::Robot & robot() const
   {
     return validator_.robot();
@@ -65,8 +72,4 @@ Path refineWithChomp(
   const Path & initial, const StateCheck & check,
   const std::function<double(const Eigen::VectorXd &)> & clearance,
   const PointToPointSettings & settings);
-Path refineWithStomp(
-  const Path & initial, const StateCheck & check,
-  const PointToPointSettings & settings,
-  const std::function<double(const Eigen::VectorXd &)> & clearance = {});
 } // namespace roscon_planner

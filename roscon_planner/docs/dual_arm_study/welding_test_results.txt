@@ -1,0 +1,32 @@
+Starting >>> roscon_welding_demo
+UpdateCTestConfiguration  from :/home/santosh/event_ws/roscon_ws/build/roscon_welding_demo/CTestConfiguration.ini
+Parse Config file:/home/santosh/event_ws/roscon_ws/build/roscon_welding_demo/CTestConfiguration.ini
+   Site: ART-SPL-6E00014
+   Build name: (empty)
+ Add coverage exclude regular expressions.
+Create new tag: 20261201-0940 - Experimental
+UpdateCTestConfiguration  from :/home/santosh/event_ws/roscon_ws/build/roscon_welding_demo/CTestConfiguration.ini
+Parse Config file:/home/santosh/event_ws/roscon_ws/build/roscon_welding_demo/CTestConfiguration.ini
+Test project /home/santosh/event_ws/roscon_ws/build/roscon_welding_demo
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: welding_pipeline
+
+1: Test command: /home/santosh/event_ws/roscon_ws/build/roscon_welding_demo/validate_cell
+1: Working Directory: /home/santosh/event_ws/roscon_ws/build/roscon_welding_demo
+1: Test timeout computed to be: 300
+1: [WARN] [1796118007.107582223] [kdl_parser]: The root link base_link has an inertia specified in the URDF, but KDL does not support a root link with an inertia.  As a workaround, you can add an extra dummy link to your URDF.
+1: PASS: FCL collision checks, limits, speed and weld TCP accuracy (207 states)
+1/1 Test #1: welding_pipeline .................   Passed    0.17 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.17 sec
+Finished <<< roscon_welding_demo [0.20s]
+
+Summary: 1 package finished [0.28s]

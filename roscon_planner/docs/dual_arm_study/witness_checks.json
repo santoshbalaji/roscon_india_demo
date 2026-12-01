@@ -1,0 +1,362 @@
+[
+  {
+    "segment": "combined_0",
+    "backend": "fcl",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "combined_0",
+    "backend": "spheres",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "combined_0",
+    "backend": "spheres",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "combined_0",
+    "backend": "sdf",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "combined_0",
+    "backend": "sdf",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "combined_1",
+    "backend": "fcl",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 211 sampled states"
+  },
+  {
+    "segment": "combined_1",
+    "backend": "spheres",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 211 sampled states"
+  },
+  {
+    "segment": "combined_1",
+    "backend": "spheres",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 211 sampled states"
+  },
+  {
+    "segment": "combined_1",
+    "backend": "sdf",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 211 sampled states"
+  },
+  {
+    "segment": "combined_1",
+    "backend": "sdf",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 211 sampled states"
+  },
+  {
+    "segment": "combined_2",
+    "backend": "fcl",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "combined_2",
+    "backend": "spheres",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "combined_2",
+    "backend": "spheres",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "combined_2",
+    "backend": "sdf",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "combined_2",
+    "backend": "sdf",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "environment_0",
+    "backend": "fcl",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "environment_0",
+    "backend": "spheres",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "environment_0",
+    "backend": "spheres",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "environment_0",
+    "backend": "sdf",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "environment_0",
+    "backend": "sdf",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "environment_1",
+    "backend": "fcl",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 111 sampled states"
+  },
+  {
+    "segment": "environment_1",
+    "backend": "spheres",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 111 sampled states"
+  },
+  {
+    "segment": "environment_1",
+    "backend": "spheres",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 111 sampled states"
+  },
+  {
+    "segment": "environment_1",
+    "backend": "sdf",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 111 sampled states"
+  },
+  {
+    "segment": "environment_1",
+    "backend": "sdf",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 111 sampled states"
+  },
+  {
+    "segment": "environment_2",
+    "backend": "fcl",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "environment_2",
+    "backend": "spheres",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "environment_2",
+    "backend": "spheres",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "environment_2",
+    "backend": "sdf",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "environment_2",
+    "backend": "sdf",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "inter_arm_0",
+    "backend": "fcl",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "inter_arm_0",
+    "backend": "spheres",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "inter_arm_0",
+    "backend": "spheres",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "inter_arm_0",
+    "backend": "sdf",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "inter_arm_0",
+    "backend": "sdf",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "inter_arm_1",
+    "backend": "fcl",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 211 sampled states"
+  },
+  {
+    "segment": "inter_arm_1",
+    "backend": "spheres",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 211 sampled states"
+  },
+  {
+    "segment": "inter_arm_1",
+    "backend": "spheres",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 211 sampled states"
+  },
+  {
+    "segment": "inter_arm_1",
+    "backend": "sdf",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 211 sampled states"
+  },
+  {
+    "segment": "inter_arm_1",
+    "backend": "sdf",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 211 sampled states"
+  },
+  {
+    "segment": "inter_arm_2",
+    "backend": "fcl",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "inter_arm_2",
+    "backend": "spheres",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "inter_arm_2",
+    "backend": "spheres",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "inter_arm_2",
+    "backend": "sdf",
+    "device": "cpu",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  },
+  {
+    "segment": "inter_arm_2",
+    "backend": "sdf",
+    "device": "cuda",
+    "endpoints_valid": true,
+    "edge_valid": true,
+    "message": "Valid: 101 sampled states"
+  }
+]

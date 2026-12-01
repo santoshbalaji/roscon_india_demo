@@ -1,0 +1,16 @@
+# World-frame obstacles; both arms must avoid a pillar during the crossing.
+ignore_adjacent_links: true
+disabled_self_collisions:
+  - [link_2, link_4]
+  - [link_4, link_6]
+objects:
+  - name: blocking_pillar_left
+    type: cylinder
+    radius: 0.10
+    length: 1.35
+    position: [0.55, -0.35, 0.675]
+  - name: blocking_pillar_right
+    type: cylinder
+    radius: 0.10
+    length: 1.35
+    position: [0.55, 0.35, 0.675]

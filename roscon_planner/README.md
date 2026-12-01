@@ -4,17 +4,17 @@ Two planners with separate implementations and RViz tabs:
 
 | Planner | Method | Input |
 | --- | --- | --- |
-| **Point to Point** | IPOPT goal IK, OMPL RRTConnect/RRTstar/PRM, optional STOMP or CHOMP refinement | One target pose |
+| **Point to Point** | IPOPT goal IK, OMPL RRTConnect/RRTstar/PRM, optional CHOMP refinement | One target pose |
 | **Surface** | IPOPT or MDN + DLS, seed continuation and smooth joint timing | Ordered position/orientation waypoints |
 
 Both use `roscon_collision::SceneChecker` directly for self/environment collision
-checks. Sphere and SDF validity checks default to **CUDA**. FCL and STOMP/CHOMP clearance
+checks. Sphere and SDF validity checks default to **CUDA**. FCL and CHOMP clearance
 calculations stay on CPU. IPOPT and DLS run on CPU; MDN inference defaults to CUDA.
 
 ## Build and launch
 
 Use Ubuntu 24.04 with ROS 2 Jazzy. Dependencies include IPOPT, Eigen, KDL, OMPL,
-STOMP, FCL, Assimp, yaml-cpp, RViz and interactive_markers. GPU mode requires a
+FCL, Assimp, yaml-cpp, RViz and interactive_markers. GPU mode requires a
 CUDA toolkit and compatible NVIDIA driver. Local dependencies are `roscon_msgs`,
 `roscon_description`, `roscon_collision`, `roscon_kinematics`, and `roscon_rviz_plugins`.
 
@@ -66,6 +66,60 @@ The panel displays waypoints and the validated trajectory. Editing surface
 waypoints or the IK method requires replanning before playback. Planning and
 marker edits do not themselves move the robot.
 
+Both tabs show live **Total planning time**, the submitted **Timed method**, and
+the final success/failure status for the latest request. Robot selection clears
+these results. The timing history table has been removed. In both-arm mode,
+use the **Robot 1** and **Robot 2** target tabs to edit each pose in its own base
+frame. Hover over status messages to read their full text; expand **Current
+joint values** when needed.
+
+These are panel-observed wall times for the whole planning request, including
+ROS/UI overhead and excluding playback. They are not isolated collision-check
+or optimizer timings, and runs with different targets or random searches are
+not controlled performance comparisons.
+
+## Single-arm obstacle-avoidance showcase
+
+[22.5-second CHOMP comparison video](docs/videos/single_arm_chomp_avoidance_gpu.mp4)
+shows RRTConnect alone and RRTConnect + CHOMP-style refinement with FCL, spheres,
+and SDF. Sphere and SDF validity checks run on CUDA; FCL and CHOMP clearance
+calculations run on CPU. All six runs use the same valid start and target,
+and a blocking pillar. The direct joint interpolation is rejected by every
+backend; each recorded detour is independently validated before playback.
+A red ghost shows the colliding midpoint of direct motion; it is not executed.
+The green curve is the accepted tool path, with collision checks on all arm links.
+
+Each clip displays planning wall time, including goal IK, OMPL, optional CHOMP,
+final validation, and ROS service overhead. Extra post-plan verification and
+playback are excluded. These are separate stochastic OMPL runs, not paired
+refinements of one seed path or isolated collision-kernel benchmarks. Planning
+waits are removed and each playback is fitted to 3.5 seconds.
+
+| Collision backend | OMPL only | OMPL + CHOMP |
+| --- | ---: | ---: |
+| FCL (CPU) | 3.940 s | 6.124 s |
+| Spheres (CUDA) | 4.397 s | 6.480 s |
+| SDF (CUDA) | 4.973 s | 4.458 s |
+
+The optimizer is this repository's educational CHOMP-style covariant refinement,
+not upstream MoveIt CHOMP. Validation is discrete at the configured 0.03 rad
+maximum joint step, not a continuous-collision guarantee.
+
+- [Methodology and collision connectivity diagram](docs/images/single_arm_avoidance_methodology.png)
+- [Timings, trajectories, direct-path rejection evidence, and validation results](docs/videos/single_arm_avoidance_gpu_results.json)
+- [Recording obstacle scene](scripts/recording/avoidance_environment.yaml)
+
+To reproduce on a sourced ROS workspace with an X desktop, run
+`bash scripts/recording/record_avoidance.sh`. It requires Xephyr, FFmpeg, Python
+Pillow, NumPy, and SciPy. Choose an unused display and ROS domain with
+`SHOWCASE_DISPLAY` and `SHOWCASE_ROS_DOMAIN`. Raw recordings are written to
+`/tmp/planner-avoidance-gpu` by default. CUDA is required by default; set
+`SHOWCASE_COLLISION_DEVICE=cpu` for an explicitly CPU recording. The capture queries
+the running planner’s device and verifies its CUDA context before recording.
+The capture rejects successful plans if their direct
+endpoint interpolation does not hit the pillar, or their full detour fails
+independent validation. Failed planning attempts are retained in the results.
+
 ## Two-robot demo
 
 ```bash
@@ -79,6 +133,14 @@ using IPOPT or MDN + DLS. All collision checks include both moving arms.
 Choose **robot_1** or **robot_2** for individual planning with the other arm fixed.
 Both start near zero. Changing modes preserves the displayed joints and clears
 old plans and waypoints. See the [two-robot guide](docs/dual_robot_demo.md).
+
+The [25-second complex dual-arm video](docs/videos/dual_robot_chomp_avoidance_gpu.mp4)
+shows a two-pillar crossing and a cluttered gantry/workpiece scene. Within each
+scene, FCL CPU, SDF GPU and spheres GPU validate and replay the exact same
+RRTConnect + CHOMP trajectory. Captions show total shared planning time
+(including retries) plus each backend's validation, with both components listed. The
+[recording guide](docs/dual_robot_demo.md#recorded-complex-collision-comparison)
+links the scenes, validation evidence and reproduction script.
 
 ## Surface IK and continuity
 
@@ -124,7 +186,7 @@ replaced. Rebuild dependent clients and restart RViz after updating.
 
 ## Code and tests
 
-- `src/point_to_point/`: `PointToPointPlanner`, OMPL, STOMP and CHOMP.
+- `src/point_to_point/`: `PointToPointPlanner`, OMPL, CHOMP.
 - `src/surface/`: `SurfacePlanner`, IK continuation and timing.
 - `src/common/`: shared validation, ROS conversions and node-side IK selection.
 - `src/planning_node.cpp`: combined demo, method routing and playback.
@@ -142,3 +204,12 @@ colcon test-result --verbose
 Details: [point-to-point algorithm](docs/point_to_point_planner.md),
 [surface planning and interfaces](docs/surface_planner.md).
 Licensed under [Apache 2.0](LICENSE).
+
+## Dual-arm performance study
+
+The [detailed CPU/GPU point-to-point study](docs/dual_arm_study/report.md)
+contains 360 main trials, 30 longer-budget trials, identical-state collision
+microbenchmarks, validated reference detours, stage timings and raw CSV/JSON data.
+It compares RRTConnect, RRTstar and PRM, with optional CHOMP, across four collision
+scenarios. [Reproduction instructions](scripts/benchmark/README.md) are included.
+The optimizer choices are now CHOMP and none; the default is CHOMP.

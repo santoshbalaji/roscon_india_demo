@@ -1,0 +1,11 @@
+# World-frame fixture for the coordinated 12-DOF recording.
+ignore_adjacent_links: true
+disabled_self_collisions:
+  - [link_2, link_4]
+  - [link_4, link_6]
+objects:
+  - name: blocking_pillar
+    type: cylinder
+    radius: 0.10
+    length: 1.35
+    position: [0.55, -0.35, 0.675]

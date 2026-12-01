@@ -13,3 +13,22 @@ objects:
     radius: 0.1
     length: 1.2
     position: [-0.6, 0.0, 0.6]
+  # Gantry and workpiece in the shared workspace between the arms.
+  - name: blocking_pillar_left
+    type: cylinder
+    radius: 0.10
+    length: 1.35
+    position: [0.55, -0.35, 0.675]
+  - name: blocking_pillar_right
+    type: cylinder
+    radius: 0.10
+    length: 1.35
+    position: [0.55, 0.35, 0.675]
+  - name: overhead_crossbar
+    type: box
+    size: [0.22, 0.90, 0.20]
+    position: [0.55, 0.0, 1.45]
+  - name: central_workpiece
+    type: box
+    size: [0.50, 0.55, 0.65]
+    position: [0.1, 0.0, 0.325]

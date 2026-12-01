@@ -3,6 +3,7 @@
 #include <roscon_kinematics/multi_seed.hpp>
 #include <Eigen/SVD>
 #include <algorithm>
+#include <chrono>
 
 namespace roscon_planner
 {
@@ -67,6 +68,12 @@ PointToPointResult DualPlanner::plan(
   const std::string & backend, const std::string & algorithm, const std::string & optimizer)
 {
   PointToPointResult result;
+  const auto goal_begin = std::chrono::steady_clock::now();
+  if (!PointToPointPlanner::knownAlgorithm(algorithm) ||
+    !PointToPointPlanner::knownOptimizer(optimizer)) {
+    result.message = "Unknown OMPL planner or optimizer";
+    return result;
+  }
   if (!validState(start, backend, result.message)) {return result;}
   std::array<Path, 2> arm_goals;
   for (int arm = 0; arm < 2; ++arm) {
@@ -100,6 +107,8 @@ PointToPointResult DualPlanner::plan(
       if (validState(q, backend, reason)) {goals.push_back(q);}
     }
   }
+  result.goal_ik_seconds = std::chrono::duration<double>(
+    std::chrono::steady_clock::now() - goal_begin).count();
   if (goals.empty()) {
     result.message = "No jointly collision-free IK goal pair found";
     return result;
@@ -107,12 +116,14 @@ PointToPointResult DualPlanner::plan(
   std::sort(goals.begin(), goals.end(), [&](const auto & a, const auto & b) {
       return (a - start).squaredNorm() < (b - start).squaredNorm();
     });
+  const double goal_seconds = result.goal_ik_seconds;
   result = sampleJointPath(start, goals, lower, upper,
       [&](const Eigen::VectorXd & q, std::string & why) {return validState(q, backend, why);},
       [&](const Eigen::VectorXd & q) {
         const std::lock_guard<std::mutex> lock(mutex_);
         return scene_.clearance(names, std::vector<double>(q.data(), q.data() + 12), backend);
     }, point_, algorithm, optimizer);
+  result.goal_ik_seconds = goal_seconds;
   if (result.success) {result.message = "Coordinated 12-DOF; " + result.message;}
   return result;
 }

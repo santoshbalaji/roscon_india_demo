@@ -11,7 +11,7 @@ find_library(MDN_SOLVER_LIBRARY mdn_solver
 find_package(roscon_collision REQUIRED)
 find_package(roscon_msgs REQUIRED)
 find_package(ompl REQUIRED)
-find_package(stomp REQUIRED)
+find_package(yaml-cpp REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
@@ -28,16 +28,21 @@ ament_target_dependencies(planner_common PUBLIC roscon_kinematics)
 install(TARGETS planner_common LIBRARY DESTINATION lib)
 add_library(
   point_to_point_planner SHARED
-  src/point_to_point/planner.cpp src/point_to_point/joint_sampling.cpp src/point_to_point/stomp_refinement.cpp
+  src/point_to_point/planner.cpp src/point_to_point/joint_sampling.cpp
   src/point_to_point/chomp_refinement.cpp)
 target_include_directories(point_to_point_planner PUBLIC include)
-target_link_libraries(point_to_point_planner PUBLIC planner_common ompl::ompl
-                                                    stomp::stomp)
+target_link_libraries(point_to_point_planner PUBLIC planner_common ompl::ompl)
 ament_target_dependencies(point_to_point_planner PUBLIC roscon_kinematics)
 add_library(surface_planner SHARED src/surface/planner.cpp src/surface/timing.cpp)
 add_library(dual_planner SHARED src/dual/planner.cpp src/dual/surface.cpp)
 target_link_libraries(dual_planner PUBLIC point_to_point_planner surface_planner)
 install(TARGETS dual_planner LIBRARY DESTINATION lib)
+add_executable(collision_benchmark scripts/benchmark/collision_benchmark.cpp)
+target_link_libraries(collision_benchmark planner_common yaml-cpp)
+install(TARGETS collision_benchmark DESTINATION lib/${PROJECT_NAME})
+add_executable(dual_benchmark scripts/benchmark/dual_benchmark.cpp)
+target_link_libraries(dual_benchmark dual_planner yaml-cpp)
+install(TARGETS dual_benchmark DESTINATION lib/${PROJECT_NAME})
 target_link_libraries(surface_planner PUBLIC planner_common)
 add_executable(planning_node src/planning_node.cpp)
 target_include_directories(planning_node PRIVATE src)

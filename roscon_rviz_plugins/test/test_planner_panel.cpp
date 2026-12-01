@@ -1,6 +1,7 @@
 #include "roscon_rviz_plugins/planner_panel.hpp"
 #include <QApplication>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <gtest/gtest.h>
 #include <thread>
 #include <cstdlib>
@@ -88,6 +89,7 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
       });
   roscon_rviz_plugins::PlannerPanel panel;
   panel.onInitialize();
+  panel.resize(480, 800);
   panel.show();
   auto wait = [&](const std::function<bool()> & condition) {
       const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(8);
@@ -114,13 +116,56 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   ASSERT_NE(algorithms, nullptr);
   ASSERT_NE(optimizers, nullptr);
   EXPECT_EQ(algorithms->count(), 3);
-  EXPECT_EQ(optimizers->count(), 3);
+  EXPECT_EQ(optimizers->count(), 2);
   algorithms->setCurrentIndex(algorithms->findData("prm"));
   optimizers->setCurrentIndex(optimizers->findData("chomp"));
   panel.findChild<QComboBox *>("collision_backend")->setCurrentText("sdf");
   ASSERT_TRUE(wait([&]() {return backend == "sdf" && plan_button->isEnabled();}));
+  auto *point_status = panel.findChild<QLabel *>("point_planning_status");
+  auto *point_time = panel.findChild<QLabel *>("point_planning_time");
+  auto *surface_status = panel.findChild<QLabel *>("surface_planning_status");
+  auto *surface_time = panel.findChild<QLabel *>("surface_planning_time");
+  auto *point_method = panel.findChild<QLabel *>("point_timed_method");
+  EXPECT_EQ(panel.findChild<QWidget *>("planning_time_history"), nullptr);
+  ASSERT_NE(point_status, nullptr);
+  ASSERT_NE(point_time, nullptr);
+  ASSERT_NE(surface_status, nullptr);
+  ASSERT_NE(surface_time, nullptr);
+  ASSERT_NE(point_method, nullptr);
+  EXPECT_EQ(point_status->text(), "Not started");
+  EXPECT_EQ(point_time->text(), "--");
+  auto *scroll = panel.findChild<QScrollArea *>("planner_scroll");
+  QApplication::processEvents();
+  const int content_height = scroll->widget()->height();
+  const int plan_y = plan_button->mapTo(scroll->widget(), QPoint()).y();
+  plan_button->setFocus();
+  QApplication::processEvents();
+  const int scroll_position = scroll->verticalScrollBar()->value();
   plan_button->click();
+  EXPECT_EQ(point_status->text(), "Planning...");
+  // The server has not been spun yet: the panel must show live elapsed time,
+  // but must not invent a completed timing result.
+  std::this_thread::sleep_for(std::chrono::milliseconds(80));
+  QApplication::processEvents();
+  EXPECT_GE(point_time->text().split(' ').front().toDouble(), 0.05);
   ASSERT_TRUE(wait([&]() {return plans == 1 && plan_button->isEnabled();}));
+  EXPECT_EQ(point_status->text(), "Succeeded: validated");
+  EXPECT_TRUE(point_time->text().endsWith(" s"));
+  EXPECT_GT(point_time->text().split(' ').front().toDouble(), 0.0);
+  QApplication::processEvents();
+  EXPECT_EQ(scroll->widget()->height(), content_height);
+  EXPECT_EQ(plan_button->mapTo(scroll->widget(), QPoint()).y(), plan_y);
+  EXPECT_EQ(scroll->verticalScrollBar()->value(), scroll_position);
+  auto *status_label = panel.findChild<QLabel *>("planner_status");
+  status_label->setText(QString("Long backend status message ").repeated(30));
+  QApplication::processEvents();
+  EXPECT_EQ(scroll->widget()->height(), content_height);
+  EXPECT_EQ(plan_button->mapTo(scroll->widget(), QPoint()).y(), plan_y);
+  const QString completed_point_time = point_time->text();
+  const QString completed_point_method = point_method->text();
+  optimizers->setCurrentIndex(optimizers->findData("none"));
+  EXPECT_EQ(point_method->text(), completed_point_method);
+  optimizers->setCurrentIndex(optimizers->findData("chomp"));
   EXPECT_EQ(received.header.frame_id, "base_link");
   EXPECT_DOUBLE_EQ(received.pose.position.y, 0.2);
   panel.findChild<QPushButton *>("validate_path")->click();
@@ -131,6 +176,7 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   ASSERT_TRUE(wait([&]() {return stops == 1 && plan_button->isEnabled();}));
   panel.findChild<QPushButton *>("reset_planner")->click();
   ASSERT_TRUE(wait([&]() {return resets == 1 && plan_button->isEnabled();}));
+  EXPECT_EQ(point_time->text(), completed_point_time);
   // Separate tabs retain their editors and route to the appropriate planner.
   auto *tabs = panel.findChild<QTabWidget *>("planner_tabs");
   ASSERT_NE(tabs, nullptr);
@@ -160,7 +206,7 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   EXPECT_FALSE(list->isVisible());
   if (const char *screenshot = std::getenv("PLANNER_PANEL_SCREENSHOT")) {
     panel.resize(620, 1100);
-    QApplication::processEvents();
+    for (int i = 0; i < 3; ++i) {QApplication::processEvents();}
     EXPECT_TRUE(panel.grab().save(QString(screenshot) + ".point.png"));
   }
   tabs->setCurrentIndex(1);
@@ -189,8 +235,14 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   EXPECT_EQ(waypoint_markers.markers[1].points.size(), 2u);
   EXPECT_EQ(waypoint_markers.markers[1].header.frame_id, "base_link");
   plan_button->click();
+  EXPECT_EQ(surface_status->text(), "Planning...");
   EXPECT_FALSE(add->isEnabled()); // No draft changes while a request is running.
   ASSERT_TRUE(wait([&]() {return surface_plans == 1 && plan_button->isEnabled();}));
+  EXPECT_TRUE(surface_status->text().startsWith("Succeeded:"));
+  EXPECT_TRUE(surface_time->text().endsWith(" s"));
+  EXPECT_GT(surface_time->text().split(' ').front().toDouble(), 0.0);
+  EXPECT_EQ(point_time->text(), completed_point_time);
+  EXPECT_EQ(point_status->text(), "Succeeded: validated");
   EXPECT_EQ(surface_request.ik_method, "mdn");
   EXPECT_TRUE(surface_request.start.name.empty());
   EXPECT_EQ(surface_request.waypoints.header.frame_id, "base_link");
@@ -203,8 +255,12 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   EXPECT_FALSE(panel.findChild<QPushButton *>("play_path")->isEnabled());
   tabs->setCurrentIndex(1);
   EXPECT_TRUE(panel.findChild<QPushButton *>("play_path")->isEnabled());
+  panel.findChild<QComboBox *>("surface_ik_method")->setCurrentIndex(0);
   plan_button->click();
   ASSERT_TRUE(wait([&]() {return surface_plans == 2 && plan_button->isEnabled();}));
+  EXPECT_TRUE(surface_status->text().startsWith("Failed:"));
+  EXPECT_TRUE(surface_status->text().contains("Waypoint 2:"));
+  EXPECT_TRUE(surface_time->text().endsWith(" s"));
   EXPECT_FALSE(panel.findChild<QPushButton *>("play_path")->isEnabled());
   panel.findChild<QPushButton *>("clear_waypoints")->click();
   ASSERT_TRUE(wait([&]() {return waypoint_markers.markers.size() == 1u;}));
@@ -243,6 +299,12 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   selection.robots.push_back("both");
   selection_pub->publish(selection);
   ASSERT_TRUE(wait([&]() {return robots->count() == 3 && robots->isEnabled();}));
+  QApplication::processEvents();
+  const int single_editor_height = panel.findChild<QTabWidget *>("surface_pose_editors")->height();
+  const int single_plan_y = plan_button->mapTo(scroll->widget(), QPoint()).y();
+  robots->setFocus();
+  QApplication::processEvents();
+  const int robot_scroll_position = scroll->verticalScrollBar()->value();
   robots->setCurrentIndex(2);
   ASSERT_TRUE(wait([&]() {return selected_robot == "both";}));
   auto second_pub = node->create_publisher<geometry_msgs::msg::PoseStamped>(
@@ -256,6 +318,9 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
       return add->isEnabled() &&
              panel.findChild<QDoubleSpinBox *>("surface_second_target_1")->value() == -0.3;
                                                                                                                                    }));
+  EXPECT_EQ(panel.findChild<QTabWidget *>("surface_pose_editors")->height(), single_editor_height);
+  EXPECT_EQ(plan_button->mapTo(scroll->widget(), QPoint()).y(), single_plan_y);
+  EXPECT_EQ(scroll->verticalScrollBar()->value(), robot_scroll_position);
   add->click();
   plan_button->click();
   ASSERT_TRUE(wait([&]() {return surface_plans == 3;}));
@@ -268,7 +333,14 @@ TEST(PlannerPanel, PoseBackendPlanningValidationAndPlaybackCommands) {
   panel.findChild<QPushButton *>("plan_point_to_point")->click();
   ASSERT_TRUE(wait([&]() {return second_received.header.frame_id == "robot_2_base_link";}));
   EXPECT_DOUBLE_EQ(second_received.pose.position.y, -0.3);
-
+  ASSERT_TRUE(wait([&]() {
+      return panel.findChild<QPushButton *>("plan_point_to_point")->isEnabled();
+    }));
+  if (const char *screenshot = std::getenv("PLANNER_PANEL_SCREENSHOT")) {
+    panel.resize(480, 900);
+    QApplication::processEvents();
+    EXPECT_TRUE(panel.grab().save(QString(screenshot) + ".dual.png"));
+  }
 }
 int main(int argc, char **argv)
 {

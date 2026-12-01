@@ -3,10 +3,17 @@ __pycache__/
 .pytest_cache/
 
 # Local build and tool output
-/build/
-/install/
-/log/
+build/
+install/
+log/
 .ruff_cache/
 .mypy_cache/
 # Interrupted video encodes
 *.short.mp4
+
+# Editor backups and local logs
+*~
+*.swp
+*.swo
+*.log
+.DS_Store

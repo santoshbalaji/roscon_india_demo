@@ -19,7 +19,6 @@ def test_planner():
         '-p', 'environment_file:=' + os.environ['PLANNER_ENVIRONMENT'],
         '-p', 'initial_joints:=[0.0, -0.2, -0.6, -1.0, 1.0, 0.0]',
         '-p', 'collision_device:=' + os.environ.get('ROSCON_TEST_DEVICE', 'cpu'),
-        '-p', 'stomp_iterations:=5', '-p', 'stomp_rollouts:=4',
     ])
     rclpy.init()
     node = rclpy.create_node('planner_integration_test')
@@ -59,7 +58,7 @@ def test_planner():
         request = PlanPointToPoint.Request()
         request.target = received['demo']
         request.ompl_planner = "rrt_connect"
-        request.optimizer = "stomp"
+        request.optimizer = "chomp"
         result = call('plan', request)
         assert result.success, result.message
         assert len(result.trajectory.points) >= 2
